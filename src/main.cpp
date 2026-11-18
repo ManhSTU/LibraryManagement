@@ -1,12 +1,35 @@
-#include "Menu.h"
-
+﻿#include"QuanLySach.h"
 int main()
 {
-    // TODO: Doc du lieu tu file khi chuong trinh khoi dong.
+    int chon;
 
-    hienThiMenuChinh();
+    do {
+        cout << "\n========== QUAN LY THU VIEN ==========\n";
+        cout << "1. Quan ly sach\n";
+        cout << "2. Quan ly doc gia\n";
+        cout << "0. Thoat\n";
+        cout << "======================================\n";
+        cout << "Nhap lua chon: ";
+        cin >> chon;
 
-    // TODO: Ghi du lieu ra file khi chuong trinh ket thuc.
+        switch (chon) {
+        case 1:
+            MenuQuanLySach();
+            break;
 
+        case 2:
+            // Goi chuc nang quan ly doc gia
+            break;
+
+        case 0:
+            cout << "Thoat chuong trinh!\n";
+            break;
+
+        default:
+            cout << "Lua chon khong hop le! Vui long nhap lai.\n";
+        }
+
+    } while (chon != 0);
+}
     return 0;
 }
