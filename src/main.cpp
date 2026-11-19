@@ -2,7 +2,8 @@
 int main()
 {
     int chon;
-
+    HashTable quanLyDocGia;
+    khoiTaoHashTable(quanLyDocGia, 10);
     do {
         cout << "\n========== QUAN LY THU VIEN ==========\n";
         cout << "1. Quan ly sach\n";
@@ -18,7 +19,7 @@ int main()
             break;
 
         case 2:
-            runMenu();
+            runMenu(quanLyDocGia);
             break;
 
         case 0:

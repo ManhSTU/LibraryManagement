@@ -1,4 +1,31 @@
-#include "HashTable.h"
+#include "QuanLyDocGia.h"
+
+// ==========================================
+//       HAM HO TRO DOC / GHI STRING NHI PHAN
+// ==========================================
+namespace {
+    void ghiStringNhiPhan(ofstream& out, const string& s) {
+        size_t len = s.size();
+        out.write(reinterpret_cast<const char*>(&len), sizeof(len));
+        if (len > 0) {
+            out.write(s.data(), len);
+        }
+    }
+
+    bool docStringNhiPhan(ifstream& in, string& s) {
+        size_t len = 0;
+        if (!in.read(reinterpret_cast<char*>(&len), sizeof(len))) {
+            return false;
+        }
+        s.resize(len);
+        if (len > 0) {
+            if (!in.read(&s[0], len)) {
+                return false;
+            }
+        }
+        return true;
+    }
+}
 
 // ==========================================
 //          DINH NGHIA CHI TIET HAM
@@ -15,6 +42,18 @@ int hashFunction(string cmnd, int capacity) {
 void khoiTaoHashTable(HashTable& ht, int size) {
     ht.capacity = size;
     ht.table.resize(ht.capacity, nullptr);
+}
+
+void giaiPhongHashTable(HashTable& ht) {
+    for (int i = 0; i < ht.capacity; ++i) {
+        DocGia* current = ht.table[i];
+        while (current != nullptr) {
+            DocGia* temp = current;
+            current = current->next;
+            delete temp;
+        }
+        ht.table[i] = nullptr;
+    }
 }
 
 DocGia* taoDocGia(string cmnd, string hoTen, string email, string sdt, string loaiThe) {
@@ -136,12 +175,90 @@ void display(HashTable& ht) {
     cout << "======================================================================\n";
 }
 
+// Ghi file nhi phan: luu capacity + tong so doc gia + tung ban ghi DocGia
+bool ghiFileNhiPhan(const HashTable& ht, const string& tenFile) {
+    ofstream out(tenFile, ios::binary | ios::trunc);
+    if (!out.is_open()) {
+        return false;
+    }
+
+    int totalRecords = 0;
+    for (int i = 0; i < ht.capacity; ++i) {
+        DocGia* current = ht.table[i];
+        while (current != nullptr) {
+            totalRecords++;
+            current = current->next;
+        }
+    }
+
+    out.write(reinterpret_cast<const char*>(&ht.capacity), sizeof(ht.capacity));
+    out.write(reinterpret_cast<const char*>(&totalRecords), sizeof(totalRecords));
+
+    for (int i = 0; i < ht.capacity; ++i) {
+        DocGia* current = ht.table[i];
+        while (current != nullptr) {
+            ghiStringNhiPhan(out, current->cmnd);
+            ghiStringNhiPhan(out, current->hoTen);
+            ghiStringNhiPhan(out, current->email);
+            ghiStringNhiPhan(out, current->sdt);
+            ghiStringNhiPhan(out, current->loaiThe);
+            current = current->next;
+        }
+    }
+
+    out.close();
+    return out.good();
+}
+
+// Doc file nhi phan: khoi tao lai bang bam va chen tung DocGia (giu dung bucket/hash)
+bool docFileNhiPhan(HashTable& ht, const string& tenFile) {
+    ifstream in(tenFile, ios::binary);
+    if (!in.is_open()) {
+        return false;
+    }
+
+    int savedCapacity = 0;
+    int totalRecords = 0;
+    if (!in.read(reinterpret_cast<char*>(&savedCapacity), sizeof(savedCapacity)) ||
+        !in.read(reinterpret_cast<char*>(&totalRecords), sizeof(totalRecords)) ||
+        savedCapacity <= 0 || totalRecords < 0) {
+        in.close();
+        return false;
+    }
+
+    giaiPhongHashTable(ht);
+    khoiTaoHashTable(ht, savedCapacity);
+
+    for (int i = 0; i < totalRecords; ++i) {
+        string cmnd, hoTen, email, sdt, loaiThe;
+        if (!docStringNhiPhan(in, cmnd) ||
+            !docStringNhiPhan(in, hoTen) ||
+            !docStringNhiPhan(in, email) ||
+            !docStringNhiPhan(in, sdt) ||
+            !docStringNhiPhan(in, loaiThe)) {
+            giaiPhongHashTable(ht);
+            khoiTaoHashTable(ht, savedCapacity);
+            in.close();
+            return false;
+        }
+
+        int index = hashFunction(cmnd, ht.capacity);
+        DocGia* newNode = taoDocGia(cmnd, hoTen, email, sdt, loaiThe);
+        newNode->next = ht.table[index];
+        ht.table[index] = newNode;
+    }
+
+    in.close();
+    return true;
+}
+
 // ==========================================
 //          HAM MENU CHINH
 // ==========================================
-void runMenu() {
-    HashTable ht;
+void runMenu(HashTable& ht) {
     int choice;
+    const string defaultFile = "docgia.bin";
+
     do {
         cout << "\n==================== MENU QUAN LY DOC GIA ====================\n";
         cout << "1. Them doc gia moi\n";
@@ -150,9 +267,11 @@ void runMenu() {
         cout << "4. Xoa doc gia\n";
         cout << "5. Thong ke theo loai the\n";
         cout << "6. Hien thi danh sach DOC GIA\n";
-        cout << "7. Thoat\n";
+        cout << "7. Ghi danh sach ra file nhi phan\n";
+        cout << "8. Doc danh sach tu file nhi phan\n";
+        cout << "9. Thoat\n";
         cout << "===============================================================\n";
-        cout << "Nhap lua chon (1-7): ";
+        cout << "Nhap lua chon (1-9): ";
         cin >> choice;
 
         switch (choice) {
@@ -205,11 +324,42 @@ void runMenu() {
         case 6:
             display(ht);
             break;
-        case 7:
+        case 7: {
+            string tenFile;
+            cout << "Nhap ten file (Enter de dung '" << defaultFile << "'): ";
+            cin.ignore();
+            getline(cin, tenFile);
+            if (tenFile.empty()) tenFile = defaultFile;
+
+            if (ghiFileNhiPhan(ht, tenFile)) {
+                cout << "-> Ghi file nhi phan '" << tenFile << "' thanh cong!\n";
+            }
+            else {
+                cout << "-> Loi khi ghi file nhi phan!\n";
+            }
+            break;
+        }
+        case 8: {
+            string tenFile;
+            cout << "Nhap ten file (Enter de dung '" << defaultFile << "'): ";
+            cin.ignore();
+            getline(cin, tenFile);
+            if (tenFile.empty()) tenFile = defaultFile;
+
+            if (docFileNhiPhan(ht, tenFile)) {
+                cout << "-> Doc file nhi phan '" << tenFile << "' thanh cong!\n";
+            }
+            else {
+                cout << "-> Loi khi doc file nhi phan (file khong ton tai hoac du lieu loi)!\n";
+            }
+            break;
+        }
+        case 9:
+            giaiPhongHashTable(ht);
             cout << "Thoat chuong trinh!\n";
             break;
         default:
             cout << "Lua chon khong hop le!\n";
         }
-    } while (choice != 7);
+    } while (choice != 9);
 }
