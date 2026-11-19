@@ -18,7 +18,7 @@ int main()
             break;
 
         case 2:
-            // Goi chuc nang quan ly doc gia
+            runMenu();
             break;
 
         case 0:
