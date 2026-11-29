@@ -1,4 +1,6 @@
 ﻿#include"QuanLySach.h"
+#include "QuanLyMuonTra.h"
+#include "QuanLyDocGia"
 int main()
 {
     int chon;
