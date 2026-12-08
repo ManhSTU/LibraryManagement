@@ -268,42 +268,513 @@ void giaiPhongBST(BSTSach& root) {
 }
 
 // ============================================================
-//          YEU CAU 4: TIM THEO TIEN TO TEN SACH
-//  So sanh KHONG phan biet hoa thuong. Nguoi dung nhap khong dau
-//  (vd: "lap trinh" khop "Lap trinh C++").
+//          YEU CAU 4: TIM THEO TIEN TO TEN SACH BANG TRIE
+//  Nguoi dung nhap tien to khong dau.
+//  Trie luu ten sach va thong tin sach tai nut ket thuc.
 // ============================================================
-static string chuanHoa(const string& s) {
-    string kq;
-    bool truocLaKhoang = true;
-    for (size_t i = 0; i < s.size(); i++) {
-        unsigned char c = (unsigned char)s[i];
-        if (c == ' ') {
-            if (!truocLaKhoang) kq += ' ';
-            truocLaKhoang = true;
-        }
-        else {
-            kq += (char)tolower(c);
-            truocLaKhoang = false;
-        }
-    }
-    while (!kq.empty() && kq[kq.size() - 1] == ' ') kq.erase(kq.size() - 1);
-    return kq;
-}
 
-void TimTheoTienToTen(AVLSach dmsach, const string& TienTo) {
-    if (dmsach == NULL) return;
+// Tao mot nut Trie moi
+TrieNode* taoNutTrie()
+{
+    TrieNode* nut = new TrieNode;
 
-    TimTheoTienToTen(dmsach->left, TienTo);
-
-    string ten = chuanHoa(dmsach->data.TenSach);
-    string pref = chuanHoa(TienTo);
-    if (!pref.empty() && ten.compare(0, pref.size(), pref) == 0) {
-        cout << "  -> " << dmsach->data.ISBN << " | " << dmsach->data.TenSach
-            << " | " << dmsach->data.TacGia << "\n";
+    // Khoi tao cac nhanh con rong
+    for (int i = 0; i < 256; i++)
+    {
+        nut->con[i] = NULL;
     }
 
-    TimTheoTienToTen(dmsach->right, TienTo);
+    nut->dsSach = NULL;
+    return nut;
 }
+
+// Chen ten sach vao cay Trie
+void chenTrie(TrieNode* goc, const Sach& sach)
+{
+    if (goc == NULL) return;
+
+    TrieNode* p = goc;
+
+    // Duyet tung ky tu trong ten sach
+    for (size_t i = 0; i < sach.TenSach.size(); i++)
+    {
+        // Ep kieu unsigned char de tranh loi chi so am
+        unsigned char kyTu = (unsigned char)tolower(
+            (unsigned char)sach.TenSach[i]
+        );
+
+        // Neu nhanh chua ton tai thi tao nut moi
+        if (p->con[kyTu] == NULL)
+        {
+            p->con[kyTu] = taoNutTrie();
+        }
+
+        p = p->con[kyTu];
+    }
+
+    // Danh dau sach ket thuc tai nut hien tai
+    // Luu thong tin sach vao danh sach lien ket
+    TrieSachNode* sachMoi = new TrieSachNode;
+    sachMoi->data = sach;
+    sachMoi->tiep = p->dsSach;
+    p->dsSach = sachMoi;
+}
+
+// In cac sach ket thuc tai nut Trie hien tai
+void inKetQuaTrie(TrieNode* nut)
+{
+    if (nut == NULL) return;
+
+    // In cac sach co ten ket thuc tai nut nay
+    TrieSachNode* p = nut->dsSach;
+
+    while (p != NULL)
+    {
+        cout << "  -> " << p->data.ISBN
+            << " | " << p->data.TenSach
+            << " | " << p->data.TacGia
+            << " | " << p->data.TheLoai << "\n";
+
+        p = p->tiep;
+    }
+
+    // Duyet tiep cac nhanh con de tim ten dai hon
+    for (int i = 0; i < 256; i++)
+    {
+        if (nut->con[i] != NULL)
+        {
+            inKetQuaTrie(nut->con[i]);
+        }
+    }
+}
+
+// Tim sach theo tien to bang cay Trie
+void TimTheoTienToTrie(AVLSach dmsach, const string& tienTo)
+{
+    if (dmsach == NULL)
+    {
+        cout << "  Danh muc sach dang rong.\n";
+        return;
+    }
+
+    if (tienTo.empty())
+    {
+        cout << "  [!] Vui long nhap tien to can tim.\n";
+        return;
+    }
+
+    // Tao cay Trie tam thoi
+    TrieNode* goc = taoNutTrie();
+
+    // Dua toan bo sach tu AVL vao Trie
+    // AVL van giu vai tro quan ly sach theo ISBN
+    // Trie chi phuc vu tim kiem theo tien to ten sach
+    // Duyet AVL de chen sach vao Trie
+    napAVLTrie(dmsach, goc);
+
+    // Di chuyen den nut tuong ung voi tien to nguoi dung nhap
+    TrieNode* p = goc;
+
+    for (size_t i = 0; i < tienTo.size(); i++)
+    {
+        unsigned char kyTu = (unsigned char)tolower(
+            (unsigned char)tienTo[i]
+        );
+
+        if (p->con[kyTu] == NULL)
+        {
+            cout << "  Khong tim thay sach co tien to nay.\n";
+            giaiPhongTrie(goc);
+            return;
+        }
+
+        p = p->con[kyTu];
+    }
+
+    // Neu da den duoc nut tien to, in cac sach trong nhanh con
+    inKetQuaTrie(p);
+
+    // Giai phong cay Trie tam sau khi tim kiem
+    giaiPhongTrie(goc);
+}
+
+// Giai phong danh sach sach tai nut Trie
+void giaiPhongDanhSachTrie(TrieSachNode*& dsSach)
+{
+    while (dsSach != NULL)
+    {
+        TrieSachNode* p = dsSach;
+        dsSach = dsSach->tiep;
+        delete p;
+    }
+}
+// Nap toan bo sach tu cay AVL vao Trie
+void napAVLTrie(AVLSach root, TrieNode* goc)
+{
+    if (root == NULL)
+        return;
+
+    napAVLTrie(root->left, goc);
+    chenTrie(goc, root->data);
+    napAVLTrie(root->right, goc);
+}
+
+// Giai phong toan bo cay Trie
+void giaiPhongTrie(TrieNode* goc)
+{
+    if (goc == NULL) return;
+
+    for (int i = 0; i < 256; i++)
+    {
+        if (goc->con[i] != NULL)
+        {
+            giaiPhongTrie(goc->con[i]);
+        }
+    }
+
+    giaiPhongDanhSachTrie(goc->dsSach);
+    delete goc;
+}
+
+
+// ============================================================
+//       YEU CAU MO RONG: GOI Y SACH CUNG THE LOAI BANG DO THI
+//  Moi dinh dai dien cho mot dau sach.
+//  Hai dinh co cung the loai se duoc noi voi nhau.
+// ============================================================
+
+// Khoi tao do thi voi so luong dinh cho truoc
+void khoiTaoDoThi(DoThiSach& doThi, int soLuong)
+{
+    doThi.soDinh = soLuong;
+
+    if (soLuong <= 0)
+    {
+        doThi.dsDinh = NULL;
+        return;
+    }
+
+    doThi.dsDinh = new DinhDoThi[soLuong];
+
+    // Khoi tao danh sach ke rong cho tung dinh
+    for (int i = 0; i < soLuong; i++)
+    {
+        doThi.dsDinh[i].dsKe = NULL;
+    }
+}
+
+// Dem so luong sach trong cay AVL
+void demSach(AVLSach root, int& dem)
+{
+    if (root == NULL) return;
+
+    demSach(root->left, dem);
+    dem++;
+    demSach(root->right, dem);
+}
+
+// Nap thong tin sach tu AVL vao mang dinh cua do thi
+void napSachVaoDoThi(AVLSach root, DoThiSach& doThi, int& viTri)
+{
+    if (root == NULL) return;
+
+    napSachVaoDoThi(root->left, doThi, viTri);
+
+    if (viTri < doThi.soDinh)
+    {
+        doThi.dsDinh[viTri].data = root->data;
+        viTri++;
+    }
+
+    napSachVaoDoThi(root->right, doThi, viTri);
+}
+
+// Them mot canh vo huong giua hai dinh
+void themCanh(DoThiSach& doThi, int dinh1, int dinh2)
+{
+    if (dinh1 < 0 || dinh2 < 0 ||
+        dinh1 >= doThi.soDinh || dinh2 >= doThi.soDinh ||
+        dinh1 == dinh2)
+    {
+        return;
+    }
+
+    // Tao nut ke cho dinh thu nhat
+    NutKe* nut1 = new NutKe;
+    nut1->dinhKe = dinh2;
+    nut1->tiep = doThi.dsDinh[dinh1].dsKe;
+    doThi.dsDinh[dinh1].dsKe = nut1;
+
+    // Tao nut ke cho dinh thu hai
+    NutKe* nut2 = new NutKe;
+    nut2->dinhKe = dinh1;
+    nut2->tiep = doThi.dsDinh[dinh2].dsKe;
+    doThi.dsDinh[dinh2].dsKe = nut2;
+}
+
+// Xay dung do thi tu danh muc sach trong AVL
+void xayDungDoThi(AVLSach dmsach, DoThiSach& doThi)
+{
+    int soLuong = 0;
+
+    // Dem tong so sach truoc khi cap phat mang dinh
+    demSach(dmsach, soLuong);
+
+    khoiTaoDoThi(doThi, soLuong);
+
+    if (soLuong == 0) return;
+
+    // Dua thong tin sach vao cac dinh
+    int viTri = 0;
+    napSachVaoDoThi(dmsach, doThi, viTri);
+
+    // Noi cac sach co cung the loai
+    // Moi cap sach chi tao mot canh vo huong
+    for (int i = 0; i < doThi.soDinh; i++)
+    {
+        for (int j = i + 1; j < doThi.soDinh; j++)
+        {
+            if (doThi.dsDinh[i].data.TheLoai ==
+                doThi.dsDinh[j].data.TheLoai)
+            {
+                themCanh(doThi, i, j);
+            }
+        }
+    }
+}
+
+// Duyet do thi theo chieu rong de goi y sach
+void BFS_GoiYSach(DoThiSach& doThi, const string& theLoai)
+{
+    if (doThi.soDinh == 0 || doThi.dsDinh == NULL)
+    {
+        cout << "  Danh muc sach dang rong.\n";
+        return;
+    }
+
+    // Mang danh dau cac dinh da duoc tham
+    bool* daTham = new bool[doThi.soDinh];
+
+    // Hang doi dung mang dong
+    int* hangDoi = new int[doThi.soDinh];
+
+    for (int i = 0; i < doThi.soDinh; i++)
+    {
+        daTham[i] = false;
+    }
+
+    bool timThay = false;
+
+    cout << "\n  --- KET QUA GOI Y SACH (BFS) ---\n";
+
+    // Tim cac dinh co the loai trung voi yeu cau
+    for (int i = 0; i < doThi.soDinh; i++)
+    {
+        if (doThi.dsDinh[i].data.TheLoai == theLoai &&
+            !daTham[i])
+        {
+            // Bat dau BFS tu dinh sach cung the loai
+            int dau = 0;
+            int cuoi = 0;
+
+            hangDoi[cuoi++] = i;
+            daTham[i] = true;
+
+            while (dau < cuoi)
+            {
+                int dinhHienTai = hangDoi[dau++];
+
+                Sach s = doThi.dsDinh[dinhHienTai].data;
+
+                cout << "  -> " << s.ISBN
+                    << " | " << s.TenSach
+                    << " | " << s.TacGia
+                    << " | " << s.TheLoai << "\n";
+
+                timThay = true;
+
+                // Duyet cac dinh ke voi dinh hien tai
+                NutKe* p = doThi.dsDinh[dinhHienTai].dsKe;
+
+                while (p != NULL)
+                {
+                    int dinhKe = p->dinhKe;
+
+                    if (!daTham[dinhKe])
+                    {
+                        daTham[dinhKe] = true;
+                        hangDoi[cuoi++] = dinhKe;
+                    }
+
+                    p = p->tiep;
+                }
+            }
+        }
+    }
+
+    if (!timThay)
+    {
+        cout << "  Khong tim thay sach thuoc the loai \""
+            << theLoai << "\".\n";
+    }
+
+    delete[] daTham;
+    delete[] hangDoi;
+}
+
+// Ham de quy ho tro duyet DFS
+void DFS_DeQuy(DoThiSach& doThi, int dinh,
+    bool* daTham, bool& timThay)
+{
+    daTham[dinh] = true;
+
+    Sach s = doThi.dsDinh[dinh].data;
+
+    cout << "  -> " << s.ISBN
+        << " | " << s.TenSach
+        << " | " << s.TacGia
+        << " | " << s.TheLoai << "\n";
+
+    timThay = true;
+
+    // Duyet cac dinh ke chua duoc tham
+    NutKe* p = doThi.dsDinh[dinh].dsKe;
+
+    while (p != NULL)
+    {
+        int dinhKe = p->dinhKe;
+
+        if (!daTham[dinhKe])
+        {
+            DFS_DeQuy(doThi, dinhKe, daTham, timThay);
+        }
+
+        p = p->tiep;
+    }
+}
+
+// Duyet do thi theo chieu sau de goi y sach
+void DFS_GoiYSach(DoThiSach& doThi, const string& theLoai)
+{
+    if (doThi.soDinh == 0 || doThi.dsDinh == NULL)
+    {
+        cout << "  Danh muc sach dang rong.\n";
+        return;
+    }
+
+    // Mang danh dau cac dinh da duoc tham
+    bool* daTham = new bool[doThi.soDinh];
+
+    for (int i = 0; i < doThi.soDinh; i++)
+    {
+        daTham[i] = false;
+    }
+
+    bool timThay = false;
+
+    cout << "\n  --- KET QUA GOI Y SACH (DFS) ---\n";
+
+    // Tim cac dinh co the loai trung voi yeu cau
+    for (int i = 0; i < doThi.soDinh; i++)
+    {
+        if (doThi.dsDinh[i].data.TheLoai == theLoai &&
+            !daTham[i])
+        {
+            DFS_DeQuy(doThi, i, daTham, timThay);
+        }
+    }
+
+    if (!timThay)
+    {
+        cout << "  Khong tim thay sach thuoc the loai \""
+            << theLoai << "\".\n";
+    }
+
+    delete[] daTham;
+}
+
+// Giai phong danh sach ke cua mot dinh
+void giaiPhongDanhSachKe(NutKe*& dsKe)
+{
+    while (dsKe != NULL)
+    {
+        NutKe* p = dsKe;
+        dsKe = dsKe->tiep;
+        delete p;
+    }
+}
+
+// Giai phong toan bo do thi
+void giaiPhongDoThi(DoThiSach& doThi)
+{
+    if (doThi.dsDinh != NULL)
+    {
+        for (int i = 0; i < doThi.soDinh; i++)
+        {
+            giaiPhongDanhSachKe(doThi.dsDinh[i].dsKe);
+        }
+
+        delete[] doThi.dsDinh;
+    }
+
+    doThi.dsDinh = NULL;
+    doThi.soDinh = 0;
+}
+
+// Menu goi y sach cung the loai
+void MenuGoiYSach(AVLSach dmsach)
+{
+    if (dmsach == NULL)
+    {
+        cout << "  Danh muc sach dang rong.\n";
+        return;
+    }
+
+    string theLoai;
+    int chon;
+
+    cout << "\n========== GOI Y SACH CUNG THE LOAI ==========\n";
+    cout << "  Nhap day du ten the loai sach (khong dau): ";
+    getline(cin, theLoai);
+
+    if (theLoai.empty())
+    {
+        cout << "  [!] The loai khong duoc de trong.\n";
+        return;
+    }
+
+    cout << "\n  1. Duyet theo chieu rong (BFS)\n";
+    cout << "  2. Duyet theo chieu sau (DFS)\n";
+    cout << "  Chon cach duyet: ";
+    cin >> chon;
+    cin.ignore();
+
+    // Tao do thi tam thoi tu danh muc sach
+    DoThiSach doThi;
+    doThi.dsDinh = NULL;
+    doThi.soDinh = 0;
+
+    xayDungDoThi(dmsach, doThi);
+
+    switch (chon)
+    {
+    case 1:
+        BFS_GoiYSach(doThi, theLoai);
+        break;
+
+    case 2:
+        DFS_GoiYSach(doThi, theLoai);
+        break;
+
+    default:
+        cout << "  [!] Lua chon khong hop le.\n";
+        break;
+    }
+
+    // Giai phong do thi sau khi goi y
+    giaiPhongDoThi(doThi);
+}
+
 
 // ============================================================
 //                 YEU CAU 5: GHI / DOC FILE
@@ -337,10 +808,15 @@ bool docMotSach(ifstream& f, Sach& s)
 {
     if (!docString(f, s.ISBN)) return false;
     if (!docString(f, s.TenSach)) return false;
-    if (!docString(f, s.TheLoai)) return false;
     if (!docString(f, s.TacGia)) return false;
-    if (!f.read(reinterpret_cast<char*>(&s.NamXB), sizeof(s.NamXB)))return false;
-    if (!f.read(reinterpret_cast<char*>(&s.SoLuong), sizeof(s.SoLuong)))return false;
+    if (!docString(f, s.TheLoai)) return false;
+
+    if (!f.read(reinterpret_cast<char*>(&s.NamXB), sizeof(s.NamXB)))
+        return false;
+
+    if (!f.read(reinterpret_cast<char*>(&s.SoLuong), sizeof(s.SoLuong)))
+        return false;
+
     return true;
 }
 //ham chuyen sang vector de co the xu ly tot hon
@@ -381,7 +857,7 @@ static void luuFileNhiPhan(AVLSach dmsach, const string& tenFile, bool tangDan, 
         return;
     }
     vector<Sach> dsCu;
-    ifstream fIn(tenFile.c_str(), ios::in || ios::binary);
+    ifstream fIn(tenFile.c_str(), ios::in | ios::binary);
     if (fIn)
     {
         Sach tmp;
@@ -457,7 +933,7 @@ void xuatFile(AVLSach dmsach, const string& tenFileASC, const string& tenFileDES
 }
 AVLSach docFile(const string& tenFile)
 {
-    ifstream f(tenFile.c_str(), ios::in || ios::binary);
+    ifstream f(tenFile.c_str(), ios::in | ios::binary);
     if (!f)
     {
         cout << "[!] khong thay file " << tenFile << endl;
@@ -488,22 +964,70 @@ void giaiPhong(AVLSach& root) {
     root = NULL;
 }
 
+//================================================================================
+//                    SAO LUU THEO NGAY(CAN CHAY CHONG TRINH)
+// ===============================================================================
+// Sao luu file du lieu theo ngay
+void saoLuuTheoNgay(const string& tenFile)
+{
+    // Kiem tra file du lieu goc co ton tai khong
+    DWORD trangThai = GetFileAttributesA(tenFile.c_str());
+
+    if (trangThai == INVALID_FILE_ATTRIBUTES)
+        return;
+
+    // Tao thu muc Backup neu chua co
+    CreateDirectoryA("Backup", NULL);
+
+    // Lay ngay hien tai
+    time_t bayGio = time(NULL);
+    tm ngay;
+    localtime_s(&ngay, &bayGio);
+
+    // Tao ten file backup theo ngay
+    char tenBackup[100];
+
+    sprintf_s(tenBackup, sizeof(tenBackup),
+        "Backup\\dmSach_%04d-%02d-%02d.bin",
+        ngay.tm_year + 1900,
+        ngay.tm_mon + 1,
+        ngay.tm_mday);
+
+    // Neu backup hom nay da ton tai thi khong tao lai
+    if (GetFileAttributesA(tenBackup) != INVALID_FILE_ATTRIBUTES)
+        return;
+
+    // Sao chep file du lieu
+    if (CopyFileA(tenFile.c_str(), tenBackup, TRUE))
+        cout << "[+] Da tao ban sao luu: " << tenBackup << "\n";
+    else
+        cout << "[!] Khong the tao ban sao luu.\n";
+}
+
+
 // ============================================================
 //                     MENU QUAN LY SACH
-//  Moi bien deu khai bao TRONG ham nay -> main() sach tuyet doi.
 // ============================================================
 void MenuQuanLySach() {
     AVLSach dmsach = NULL;
     int chon;
 
-    // nap du lieu cu neu co
-    ifstream kiemTra("dmSachisbnASC.bin",ios::in||ios::binary);
-    if (kiemTra.good()) {
+    // Tu dong nap du lieu cu khi vao menu quan ly sach
+    ifstream kiemTra("dmSachisbnASC.bin", ios::in | ios::binary);
+
+    if (kiemTra.good())
+    {
         kiemTra.close();
+
+        // Sao luu du lieu cu truoc khi nap vao chuong trinh
+        saoLuuTheoNgay("dmSachisbnASC.bin");
+
         dmsach = docFile("dmSachisbnASC.bin");
     }
-    else {
+    else
+    {
         kiemTra.close();
+        cout << "[!] Chua co file du lieu, bat dau voi danh muc rong.\n";
     }
 
     do {
@@ -517,6 +1041,7 @@ void MenuQuanLySach() {
         cout << " 6. Tim theo tien to ten sach\n";
         cout << " 7. Xuat danh muc ra file (tang & giam dan)\n";
         cout << " 8. Nhap danh muc tu file\n";
+        cout << "9. Goi y sach cung the loai.\n";
         cout << " 0. Thoat\n";
         cout << "--------------------------------------------\n";
         cout << " Chon: ";
@@ -535,15 +1060,22 @@ void MenuQuanLySach() {
             {
                 dmsach = insert(dmsach, s);
                 cout << "[OK] Da them sach.\n";
+
+                // Tu dong luu sau khi them sach
+                xuatFile(dmsach, "dmSachisbnASC.bin", "dmSachisbnDESC.bin", true);
             }
             break;
         }
         case 2: {
             string isbn;
             cout << "  Nhap ISBN can xoa: "; getline(cin, isbn);
+
             if (TimISBN(dmsach, isbn) != NULL) {
                 dmsach = Xoa(dmsach, isbn);
                 cout << "  [OK] Da xoa sach.\n";
+
+                // Tu dong luu sau khi xoa sach
+                xuatFile(dmsach, "dmSachisbnASC.bin", "dmSachisbnDESC.bin", true);
             }
             else {
                 cout << "  [!] Khong tim thay sach co ISBN " << isbn << "\n";
@@ -553,7 +1085,19 @@ void MenuQuanLySach() {
         case 3: {
             string isbn;
             cout << "  Nhap ISBN can sua: "; getline(cin, isbn);
-            dmsach = Sua(dmsach, isbn);
+
+            // Kiem tra sach ton tai truoc khi sua
+            if (TimISBN(dmsach, isbn) != NULL)
+            {
+                dmsach = Sua(dmsach, isbn);
+
+                // Tu dong luu sau khi sua sach
+                xuatFile(dmsach, "dmSachisbnASC.bin", "dmSachisbnDESC.bin", true);
+            }
+            else
+            {
+                dmsach = Sua(dmsach, isbn);
+            }
             break;
         }
         case 4: {
@@ -583,10 +1127,13 @@ void MenuQuanLySach() {
             }
             break;
         case 6: {
-            string pref;
-            cout << "  Nhap tien to ten sach (khong dau): "; getline(cin, pref);
+            string tienTo;
+
+            cout << "  Nhap tien to ten sach (khong dau): ";
+            getline(cin, tienTo);
+
             cout << "  --- KET QUA TIM ---\n";
-            TimTheoTienToTen(dmsach, pref);
+            TimTheoTienToTrie(dmsach, tienTo);
             break;
         }
         case 7: {
@@ -600,11 +1147,36 @@ void MenuQuanLySach() {
         }
         case 8: {
             string tenFile;
-            cout << "  Nhap ten file can nap: "; getline(cin, tenFile);
+            cout << "  Nhap ten file can nap: ";
+            getline(cin, tenFile);
+
+            // Kiem tra file truoc khi nap
+            ifstream kiemTraNhap(tenFile.c_str(), ios::in | ios::binary);
+
+            if (!kiemTraNhap.good())
+            {
+                cout << "[!] Khong the mo file " << tenFile << ".\n";
+                kiemTraNhap.close();
+                break;
+            }
+
+            kiemTraNhap.close();
+
+            // Nap du lieu vao cay moi
+            AVLSach sachMoi = docFile(tenFile);
+
+            // Thay the danh muc cu bang danh muc moi
             giaiPhong(dmsach);
-            dmsach = docFile(tenFile);
+            dmsach = sachMoi;
+
+            // Tu dong luu danh muc sau khi nap
+            xuatFile(dmsach, "dmSachisbnASC.bin", "dmSachisbnDESC.bin", true);
+
             break;
         }
+        case 9:
+            MenuGoiYSach(dmsach);
+            break;
         default:
             cout << "  [!] Lua chon khong hop le, chon lai.\n";
         }

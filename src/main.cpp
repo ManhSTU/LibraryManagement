@@ -1,5 +1,5 @@
 ﻿#include"QuanLySach.h"
-#include "QuanLyMuonTra.h"
+#include "MuonTra.h"
 #include "QuanLyDocGia"
 int main()
 {

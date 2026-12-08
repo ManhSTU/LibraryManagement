@@ -7,6 +7,7 @@
 #include <cctype>
 #include <algorithm>
 #include <vector>
+#include <ctime>
 using namespace std;
 
 // ================== CAU TRUC DU LIEU ==================
@@ -36,6 +37,33 @@ struct BSTNode {
 };
 
 typedef BSTNode* BSTSach;
+
+// ================== CAU TRUC CAY TRIE ==================
+struct TrieSachNode {
+    Sach data;
+    TrieSachNode* tiep;
+};
+
+struct TrieNode {
+    TrieNode* con[256];  // moi vi tri ung voi mot ky tu trong ten sach
+    TrieSachNode* dsSach;
+};
+
+// ================== CAU TRUC DO THI DANH SACH KE ==================
+struct NutKe {
+    int dinhKe;          // vi tri dinh sach co cung the loai
+    NutKe* tiep;         // nut ke tiep trong danh sach ke
+};
+
+struct DinhDoThi {
+    Sach data;           // thong tin sach tai dinh hien tai
+    NutKe* dsKe;         // danh sach cac dinh sach cung the loai
+};
+
+struct DoThiSach {
+    DinhDoThi* dsDinh;   // mang cac dinh cua do thi
+    int soDinh;          // tong so dinh trong do thi
+};
 
 // ================== MENU ==================
 void MenuQuanLySach();
@@ -68,10 +96,29 @@ void chuyenAVLSangBST(AVLSach avlRoot, BSTSach& bstRoot);
 void InISBN_BST(BSTSach root);
 void giaiPhongBST(BSTSach& root);
 
-// ================== YEU CAU 4 ==================
-void TimTheoTienToTen(AVLSach dmsach, const string& TienTo);
+// ================== YEU CAU 4: TIM THEO TIEN TO TEN SACH BANG TRIE ==================
+TrieNode* taoNutTrie();
+void chenTrie(TrieNode* goc, const Sach& sach);
+void inKetQuaTrie(TrieNode* nut);
+void TimTheoTienToTrie(AVLSach dmsach, const string& tienTo);
+void giaiPhongDanhSachTrie(TrieSachNode*& dsSach);
+void napAVLTrie(AVLSach root, TrieNode* goc);
+void giaiPhongTrie(TrieNode* goc);
 
-// ================== YEU CAU 5 ==================
+// ================== YEU CAU 5: GOI Y SACH CUNG THE LOAI BANG DO THI ==================
+void khoiTaoDoThi(DoThiSach& doThi, int soLuong);
+void demSach(AVLSach root, int& dem);
+void napSachVaoDoThi(AVLSach root, DoThiSach& doThi, int& viTri);
+void themCanh(DoThiSach& doThi, int dinh1, int dinh2);
+void xayDungDoThi(AVLSach dmsach, DoThiSach& doThi);
+void BFS_GoiYSach(DoThiSach& doThi, const string& theLoai);
+void DFS_DeQuy(DoThiSach& doThi, int dinh, bool* daTham, bool& timThay);
+void DFS_GoiYSach(DoThiSach& doThi, const string& theLoai);
+void giaiPhongDanhSachKe(NutKe*& dsKe);
+void giaiPhongDoThi(DoThiSach& doThi);
+void MenuGoiYSach(AVLSach dmsach);
+
+// ================== YEU CAU 6 ==================
 void ghiString(ofstream& f,const string& str);
 bool docString(ifstream& f, string& str);
 void ghiMotSach(ofstream& f,const Sach& s);
@@ -81,3 +128,4 @@ AVLSach docFile(const string& tenFile);
 
 // ================== TIEN ICH KHAC ==================
 void giaiPhong(AVLSach& root);
+void saoLuuTheoNgay(const string& tenFile);
