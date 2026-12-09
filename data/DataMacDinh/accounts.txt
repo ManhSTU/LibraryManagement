@@ -1,0 +1,8 @@
+# Dinh dang: username|password|quyen(1:Admin,2:ThuThu,3:DocGia)|cmndLienKet
+ManhNghia|doantinhoc2026|1|ADMIN
+NDManh|manhmeo|2|THUTHU1
+LTNghia|Nghialazy|2|THUTHU2
+docgia1|dg123|3|001000000001
+docgia2|dg234|3|001000000002
+docgia3|dg345|3|001000000003
+docgia4|dg456|3|001000000004

@@ -1,365 +1,667 @@
 #include "QuanLyDocGia.h"
+#include "MuonTra.h"
 
-// ==========================================
-//       HAM HO TRO DOC / GHI STRING NHI PHAN
-// ==========================================
-namespace {
-    void ghiStringNhiPhan(ofstream& out, const string& s) {
-        size_t len = s.size();
-        out.write(reinterpret_cast<const char*>(&len), sizeof(len));
-        if (len > 0) {
-            out.write(s.data(), len);
-        }
+// ============================================================
+//                  KHOI TAO & GIAI PHONG
+// ============================================================
+QuanLyDocGia::QuanLyDocGia(const string& tenFileMacDinh) {
+    khoiTaoThuMucHeThong();
+    for (int i = 0; i < HASH_SIZE; i++) {
+        buckets[i] = NULL;
     }
-
-    bool docStringNhiPhan(ifstream& in, string& s) {
-        size_t len = 0;
-        if (!in.read(reinterpret_cast<char*>(&len), sizeof(len))) {
-            return false;
-        }
-        s.resize(len);
-        if (len > 0) {
-            if (!in.read(&s[0], len)) {
-                return false;
-            }
-        }
-        return true;
-    }
+    soLuong = 0;
+    fileMacDinh = chuanHoaDuongDan(tenFileMacDinh, DIR_MAC_DINH);
 }
 
-// ==========================================
-//          DINH NGHIA CHI TIET HAM
-// ==========================================
-
-int hashFunction(string cmnd, int capacity) {
-    unsigned long hash = 0;
-    for (char c : cmnd) {
-        hash = (hash * 31) + c;
-    }
-    return hash % capacity;
+QuanLyDocGia::~QuanLyDocGia() {
+    giaiPhongBangBam();
 }
 
-void khoiTaoHashTable(HashTable& ht, int size) {
-    ht.capacity = size;
-    ht.table.resize(ht.capacity, nullptr);
-}
-
-void giaiPhongHashTable(HashTable& ht) {
-    for (int i = 0; i < ht.capacity; ++i) {
-        DocGia* current = ht.table[i];
-        while (current != nullptr) {
-            DocGia* temp = current;
-            current = current->next;
-            delete temp;
+void QuanLyDocGia::giaiPhongBangBam() {
+    for (int i = 0; i < HASH_SIZE; i++) {
+        NodeDG* cur = buckets[i];
+        while (cur != NULL) {
+            NodeDG* tmp = cur;
+            cur = cur->next;
+            delete tmp;
         }
-        ht.table[i] = nullptr;
+        buckets[i] = NULL;
     }
+    soLuong = 0;
 }
 
-DocGia* taoDocGia(string cmnd, string hoTen, string email, string sdt, string loaiThe) {
-    DocGia* p = new DocGia;
-    p->cmnd = cmnd;
-    p->hoTen = hoTen;
-    p->email = email;
-    p->sdt = sdt;
-    p->loaiThe = loaiThe;
-    p->next = nullptr;
-    return p;
+// ============================================================
+//            TIEN ICH BANG BAM (SEPARATE CHAINING)
+// ============================================================
+int QuanLyDocGia::hamBamCMND(const string& cmnd) const {
+    unsigned long hash = 5381;
+    for (size_t i = 0; i < cmnd.size(); i++) {
+        hash = ((hash << 5) + hash) + (unsigned char)cmnd[i];
+    }
+    return (int)(hash % HASH_SIZE);
 }
 
-void insert(HashTable& ht, string cmnd, string hoTen, string email, string sdt, string loaiThe) {
-    int index = hashFunction(cmnd, ht.capacity);
-    DocGia* current = ht.table[index];
-
-    while (current != nullptr) {
-        if (current->cmnd == cmnd) {
-            cout << "-> Doc gia voi CMND " << cmnd << " da ton tai!\n";
-            return;
-        }
-        current = current->next;
-    }
-
-    DocGia* newNode = taoDocGia(cmnd, hoTen, email, sdt, loaiThe);
-    newNode->next = ht.table[index];
-    ht.table[index] = newNode;
-    cout << "-> Them doc gia thanh cong!\n";
+void QuanLyDocGia::chenVaoBangBam(const DocGia& dg) {
+    int idx = hamBamCMND(dg.CMND);
+    NodeDG* p = new NodeDG;
+    p->data = dg;
+    p->next = buckets[idx];
+    buckets[idx] = p;
+    soLuong++;
 }
 
-DocGia* searchByCMND(HashTable& ht, string cmnd, int& steps) {
-    int index = hashFunction(cmnd, ht.capacity);
-    DocGia* current = ht.table[index];
-    steps = 0;
-
-    while (current != nullptr) {
-        steps++;
-        if (current->cmnd == cmnd) {
-            return current;
-        }
-        current = current->next;
+bool QuanLyDocGia::cmndHopLe(const string& cmnd) const {
+    if (cmnd.empty() || cmnd.size() > 15) return false;
+    for (size_t i = 0; i < cmnd.size(); i++) {
+        if (!isdigit((unsigned char)cmnd[i])) return false;
     }
-    return nullptr;
-}
-
-void update(HashTable& ht, string cmnd, string hoTen, string email, string sdt, string loaiThe) {
-    int steps = 0;
-    DocGia* docGia = searchByCMND(ht, cmnd, steps);
-    if (docGia != nullptr) {
-        docGia->hoTen = hoTen;
-        docGia->email = email;
-        docGia->sdt = sdt;
-        docGia->loaiThe = loaiThe;
-        cout << "-> Cap nhat thong tin doc gia thanh cong!\n";
-    }
-    else {
-        cout << "-> Khong tim thay doc gia co CMND nay!\n";
-    }
-}
-
-void remove(HashTable& ht, string cmnd) {
-    int index = hashFunction(cmnd, ht.capacity);
-    DocGia* current = ht.table[index];
-    DocGia* prev = nullptr;
-
-    while (current != nullptr) {
-        if (current->cmnd == cmnd) {
-            if (prev == nullptr) {
-                ht.table[index] = current->next;
-            }
-            else {
-                prev->next = current->next;
-            }
-            delete current;
-            cout << "-> Xoa doc gia thanh cong!\n";
-            return;
-        }
-        prev = current;
-        current = current->next;
-    }
-    cout << "-> Khong tim thay doc gia de xoa!\n";
-}
-
-void thongKeTheoLoaiThe(HashTable& ht, string loaiThe) {
-    cout << "\n================ THONG KE DOC GIA THEO LOAI THE: " << loaiThe << " ================\n";
-    int count = 0;
-    for (int i = 0; i < ht.capacity; ++i) {
-        DocGia* current = ht.table[i];
-        while (current != nullptr) {
-            if (current->loaiThe == loaiThe) {
-                count++;
-                cout << count << ". CMND: " << current->cmnd << " | Ten: " << current->hoTen << "\n";
-            }
-            current = current->next;
-        }
-    }
-    cout << "-> Tong so doc gia: " << count << "\n";
-    cout << "=================================================================================\n";
-}
-
-void display(HashTable& ht) {
-    cout << "\n======================== DANH SACH HASH TABLE ========================\n";
-    for (int i = 0; i < ht.capacity; ++i) {
-        cout << "Bucket [" << i << "]: ";
-        DocGia* current = ht.table[i];
-        if (current == nullptr) {
-            cout << "NULL";
-        }
-        else {
-            while (current != nullptr) {
-                cout << "[CMND: " << current->cmnd << ", Ten: " << current->hoTen << "] -> ";
-                current = current->next;
-            }
-            cout << "NULL";
-        }
-        cout << "\n";
-    }
-    cout << "======================================================================\n";
-}
-
-// Ghi file nhi phan: luu capacity + tong so doc gia + tung ban ghi DocGia
-bool ghiFileNhiPhan(const HashTable& ht, const string& tenFile) {
-    ofstream out(tenFile, ios::binary | ios::trunc);
-    if (!out.is_open()) {
-        return false;
-    }
-
-    int totalRecords = 0;
-    for (int i = 0; i < ht.capacity; ++i) {
-        DocGia* current = ht.table[i];
-        while (current != nullptr) {
-            totalRecords++;
-            current = current->next;
-        }
-    }
-
-    out.write(reinterpret_cast<const char*>(&ht.capacity), sizeof(ht.capacity));
-    out.write(reinterpret_cast<const char*>(&totalRecords), sizeof(totalRecords));
-
-    for (int i = 0; i < ht.capacity; ++i) {
-        DocGia* current = ht.table[i];
-        while (current != nullptr) {
-            ghiStringNhiPhan(out, current->cmnd);
-            ghiStringNhiPhan(out, current->hoTen);
-            ghiStringNhiPhan(out, current->email);
-            ghiStringNhiPhan(out, current->sdt);
-            ghiStringNhiPhan(out, current->loaiThe);
-            current = current->next;
-        }
-    }
-
-    out.close();
-    return out.good();
-}
-
-// Doc file nhi phan: khoi tao lai bang bam va chen tung DocGia (giu dung bucket/hash)
-bool docFileNhiPhan(HashTable& ht, const string& tenFile) {
-    ifstream in(tenFile, ios::binary);
-    if (!in.is_open()) {
-        return false;
-    }
-
-    int savedCapacity = 0;
-    int totalRecords = 0;
-    if (!in.read(reinterpret_cast<char*>(&savedCapacity), sizeof(savedCapacity)) ||
-        !in.read(reinterpret_cast<char*>(&totalRecords), sizeof(totalRecords)) ||
-        savedCapacity <= 0 || totalRecords < 0) {
-        in.close();
-        return false;
-    }
-
-    giaiPhongHashTable(ht);
-    khoiTaoHashTable(ht, savedCapacity);
-
-    for (int i = 0; i < totalRecords; ++i) {
-        string cmnd, hoTen, email, sdt, loaiThe;
-        if (!docStringNhiPhan(in, cmnd) ||
-            !docStringNhiPhan(in, hoTen) ||
-            !docStringNhiPhan(in, email) ||
-            !docStringNhiPhan(in, sdt) ||
-            !docStringNhiPhan(in, loaiThe)) {
-            giaiPhongHashTable(ht);
-            khoiTaoHashTable(ht, savedCapacity);
-            in.close();
-            return false;
-        }
-
-        int index = hashFunction(cmnd, ht.capacity);
-        DocGia* newNode = taoDocGia(cmnd, hoTen, email, sdt, loaiThe);
-        newNode->next = ht.table[index];
-        ht.table[index] = newNode;
-    }
-
-    in.close();
     return true;
 }
 
-// ==========================================
-//          HAM MENU CHINH
-// ==========================================
-void runMenu(HashTable& ht) {
-    int choice;
-    const string defaultFile = "docgia.bin";
+NodeDG* QuanLyDocGia::timTheoCMND(const string& cmnd) const {
+    if (!cmndHopLe(cmnd)) return NULL;
+    int idx = hamBamCMND(cmnd);
+    NodeDG* cur = buckets[idx];
+    while (cur != NULL) {
+        if (cur->data.CMND == cmnd) {
+            return cur;
+        }
+        cur = cur->next;
+    }
+    return NULL;
+}
+
+int QuanLyDocGia::laySoLuong() const {
+    return soLuong;
+}
+
+string QuanLyDocGia::layFileMacDinh() const {
+    return fileMacDinh;
+}
+
+// ============================================================
+//              YEU CAU 1: THEM / XOA / SUA DOC GIA
+// ============================================================
+bool QuanLyDocGia::nhapThongTinDocGiaMoi(DocGia& dg) const {
+    do {
+        cout << "  Nhap CMND/CCCD (chi nhap so, toi da 15 ky tu): ";
+        getline(cin, dg.CMND);
+        if (!cmndHopLe(dg.CMND)) {
+            cout << "  [!] CMND khong hop le, chi duoc nhap so va toi da 15 ky tu.\n";
+        }
+    } while (!cmndHopLe(dg.CMND));
+
+    if (timTheoCMND(dg.CMND) != NULL) {
+        cout << "  [!] CMND " << dg.CMND << " da ton tai, khong nhan.\n";
+        return false;
+    }
+
+    cout << "  Ho ten   : "; getline(cin, dg.HoTen);
+    cout << "  Email    : "; getline(cin, dg.Email);
+    cout << "  SDT      : "; getline(cin, dg.SDT);
+    cout << "  Loai the (Sinh vien / Giang vien / VIP): ";
+    getline(cin, dg.LoaiThe);
+    if (dg.LoaiThe.empty()) dg.LoaiThe = "Sinh vien";
+
+    return true;
+}
+
+void QuanLyDocGia::themDocGia() {
+    DocGia dg;
+    if (nhapThongTinDocGiaMoi(dg)) {
+        chenVaoBangBam(dg);
+        cout << "  [OK] Da them doc gia.\n";
+        tuDongLuuDuLieu();
+    }
+}
+
+void QuanLyDocGia::xoaDocGia(const QuanLyMuonTra& qlMT) {
+    string cmnd;
+    cout << "  Nhap CMND can xoa: ";
+    getline(cin, cmnd);
+
+    if (timTheoCMND(cmnd) == NULL) {
+        cout << "  [!] Khong tim thay doc gia co CMND " << cmnd << "\n";
+        return;
+    }
+
+    if (qlMT.demSachDangMuon(cmnd) > 0) {
+        cout << "  [!] Khong the xoa: Doc gia nay dang muon sach chua tra!\n";
+        return;
+    }
+
+    int idx = hamBamCMND(cmnd);
+    NodeDG* cur = buckets[idx];
+    NodeDG* prev = NULL;
+
+    while (cur != NULL) {
+        if (cur->data.CMND == cmnd) {
+            if (prev == NULL) {
+                buckets[idx] = cur->next;
+            }
+            else {
+                prev->next = cur->next;
+            }
+            delete cur;
+            soLuong--;
+            cout << "  [OK] Da xoa doc gia.\n";
+            tuDongLuuDuLieu();
+            return;
+        }
+        prev = cur;
+        cur = cur->next;
+    }
+}
+
+void QuanLyDocGia::suaDocGia() {
+    string cmnd;
+    cout << "  Nhap CMND can sua: ";
+    getline(cin, cmnd);
+
+    NodeDG* p = timTheoCMND(cmnd);
+    if (p == NULL) {
+        cout << "  [!] Khong tim thay doc gia co CMND " << cmnd << "\n";
+        return;
+    }
+
+    cout << "  --- Thong tin hien tai ---\n";
+    cout << "  CMND     : " << p->data.CMND << "\n";
+    cout << "  Ho ten   : " << p->data.HoTen << "\n";
+    cout << "  Email    : " << p->data.Email << "\n";
+    cout << "  SDT      : " << p->data.SDT << "\n";
+    cout << "  Loai the : " << p->data.LoaiThe << "\n";
+
+    cout << "\n  --- Nhap moi (Enter de giu nguyen) ---\n";
+    string tam;
+
+    cout << "  Ho ten   : "; getline(cin, tam);
+    if (!tam.empty()) p->data.HoTen = tam;
+
+    cout << "  Email    : "; getline(cin, tam);
+    if (!tam.empty()) p->data.Email = tam;
+
+    cout << "  SDT      : "; getline(cin, tam);
+    if (!tam.empty()) p->data.SDT = tam;
+
+    cout << "  Loai the : "; getline(cin, tam);
+    if (!tam.empty()) p->data.LoaiThe = tam;
+
+    cout << "  [OK] Da cap nhat doc gia CMND " << p->data.CMND << "\n";
+    tuDongLuuDuLieu();
+}
+
+void QuanLyDocGia::suaThongTinCaNhan(const string& cmndCaNhan) {
+    NodeDG* p = timTheoCMND(cmndCaNhan);
+    if (p == NULL) {
+        cout << "  [!] Ho so doc gia cua CMND " << cmndCaNhan << " chua co trong he thong thu vien.\n";
+        cout << "  Vui long lien he Thu thu tai quay de cap the doc gia!\n";
+        return;
+    }
+
+    cout << "  --- HO SO CA NHAN HIEN TAI ---\n";
+    cout << "  CMND     : " << p->data.CMND << "\n";
+    cout << "  Ho ten   : " << p->data.HoTen << "\n";
+    cout << "  Email    : " << p->data.Email << "\n";
+    cout << "  SDT      : " << p->data.SDT << "\n";
+    cout << "  Loai the : " << p->data.LoaiThe << "\n";
+
+    cout << "\n  --- Cap nhat lien he (Enter de giu nguyen) ---\n";
+    string tam;
+    cout << "  Email moi : "; getline(cin, tam);
+    if (!tam.empty()) p->data.Email = tam;
+
+    cout << "  SDT moi   : "; getline(cin, tam);
+    if (!tam.empty()) p->data.SDT = tam;
+
+    cout << "  [OK] Da cap nhat thong tin ca nhan.\n";
+    tuDongLuuDuLieu();
+}
+
+// ============================================================
+//              YEU CAU 2 & 3: TIM KIEM & THONG KE
+// ============================================================
+void QuanLyDocGia::timKiemDocGia() const {
+    string cmnd;
+    cout << "  Nhap CMND can tim: ";
+    getline(cin, cmnd);
+
+    NodeDG* p = timTheoCMND(cmnd);
+    if (p == NULL) {
+        cout << "  [!] Khong tim thay doc gia co CMND " << cmnd << "\n";
+    }
+    else {
+        cout << "  " << left << setw(16) << "CMND"
+            << setw(25) << "Ho ten"
+            << setw(26) << "Email"
+            << setw(14) << "SDT"
+            << setw(15) << "Loai the" << "\n";
+        cout << "  " << string(96, '-') << "\n";
+        cout << "  " << left << setw(16) << p->data.CMND
+            << setw(25) << p->data.HoTen
+            << setw(26) << p->data.Email
+            << setw(14) << p->data.SDT
+            << setw(15) << p->data.LoaiThe << "\n";
+    }
+}
+
+void QuanLyDocGia::inDanhSachDocGia() const {
+    if (soLuong == 0) {
+        cout << "  Danh sach doc gia dang rong.\n";
+        return;
+    }
+
+    cout << "\n  --- DANH SACH DOC GIA (" << soLuong << " doc gia) ---\n";
+    cout << "  " << left << setw(16) << "CMND"
+        << setw(25) << "Ho ten"
+        << setw(26) << "Email"
+        << setw(14) << "SDT"
+        << setw(15) << "Loai the" << "\n";
+    cout << "  " << string(96, '-') << "\n";
+
+    for (int i = 0; i < HASH_SIZE; i++) {
+        NodeDG* cur = buckets[i];
+        while (cur != NULL) {
+            cout << "  " << left << setw(16) << cur->data.CMND
+                << setw(25) << cur->data.HoTen
+                << setw(26) << cur->data.Email
+                << setw(14) << cur->data.SDT
+                << setw(15) << cur->data.LoaiThe << "\n";
+            cur = cur->next;
+        }
+    }
+}
+
+void QuanLyDocGia::thongKeTheoLoaiThe() const {
+    cout << "\n  --- THONG KE DOC GIA THEO LOAI THE ---\n";
+    if (soLuong == 0) {
+        cout << "  Chua co du lieu doc gia.\n";
+        return;
+    }
+
+    vector<string> dsLoai;
+    vector<int> dsDem;
+
+    for (int i = 0; i < HASH_SIZE; i++) {
+        NodeDG* cur = buckets[i];
+        while (cur != NULL) {
+            bool timThay = false;
+            for (size_t j = 0; j < dsLoai.size(); j++) {
+                if (dsLoai[j] == cur->data.LoaiThe) {
+                    dsDem[j]++;
+                    timThay = true;
+                    break;
+                }
+            }
+            if (!timThay) {
+                dsLoai.push_back(cur->data.LoaiThe);
+                dsDem.push_back(1);
+            }
+            cur = cur->next;
+        }
+    }
+
+    cout << "  " << left << setw(25) << "Loai the" << setw(15) << "So luong" << "\n";
+    cout << "  " << string(40, '-') << "\n";
+    for (size_t i = 0; i < dsLoai.size(); i++) {
+        cout << "  " << left << setw(25) << dsLoai[i] << setw(15) << dsDem[i] << "\n";
+    }
+    cout << "  " << string(40, '-') << "\n";
+    cout << "  Tong cong: " << soLuong << " doc gia.\n";
+}
+
+// ============================================================
+//                 SO SANH HIEU NANG TIM KIEM
+// ============================================================
+void QuanLyDocGia::soSanhHieuNangTimKiem() const {
+    if (soLuong == 0) {
+        cout << "  [!] Danh sach doc gia dang rong, khong the do hieu nang.\n";
+        return;
+    }
+
+    DocGia* mangTuanTu = new DocGia[soLuong];
+    int k = 0;
+    for (int i = 0; i < HASH_SIZE; i++) {
+        NodeDG* cur = buckets[i];
+        while (cur != NULL) {
+            mangTuanTu[k++] = cur->data;
+            cur = cur->next;
+        }
+    }
+
+    string cmndCanTim = mangTuanTu[soLuong - 1].CMND;
+    const int SO_LAN_LAP = 100000;
+
+    auto t1 = chrono::high_resolution_clock::now();
+    for (int i = 0; i < SO_LAN_LAP; i++) {
+        NodeDG* res = timTheoCMND(cmndCanTim);
+        (void)res;
+    }
+    auto t2 = chrono::high_resolution_clock::now();
+    double timeHash = chrono::duration<double, milli>(t2 - t1).count();
+
+    auto t3 = chrono::high_resolution_clock::now();
+    for (int i = 0; i < SO_LAN_LAP; i++) {
+        int found = -1;
+        for (int j = 0; j < soLuong; j++) {
+            if (mangTuanTu[j].CMND == cmndCanTim) {
+                found = j;
+                break;
+            }
+        }
+        (void)found;
+    }
+    auto t4 = chrono::high_resolution_clock::now();
+    double timeSeq = chrono::duration<double, milli>(t4 - t3).count();
+
+    cout << "\n  --- SO SANH HIEU NANG TIM KIEM (" << SO_LAN_LAP << " lan truy van) ---\n";
+    cout << "  So luong doc gia : " << soLuong << "\n";
+    cout << "  CMND kiem thu    : " << cmndCanTim << "\n";
+    cout << "  1. Tim kiem theo bang bam   : " << fixed << setprecision(3) << timeHash << " ms\n";
+    cout << "  2. Tim kiem tuan tu         : " << fixed << setprecision(3) << timeSeq << " ms\n";
+
+    delete[] mangTuanTu;
+}
+
+// ============================================================
+//              YEU CAU 4: GHI / DOC FILE & SAO LUU
+// ============================================================
+void QuanLyDocGia::ghiMotDocGia(ofstream& f, const DocGia& dg) const {
+    ghiString(f, dg.CMND);
+    ghiString(f, dg.HoTen);
+    ghiString(f, dg.Email);
+    ghiString(f, dg.SDT);
+    ghiString(f, dg.LoaiThe);
+}
+
+bool QuanLyDocGia::docMotDocGia(ifstream& f, DocGia& dg) const {
+    if (!docString(f, dg.CMND)) return false;
+    if (!docString(f, dg.HoTen)) return false;
+    if (!docString(f, dg.Email)) return false;
+    if (!docString(f, dg.SDT)) return false;
+    if (!docString(f, dg.LoaiThe)) return false;
+    return true;
+}
+
+void QuanLyDocGia::xuatFile(const string& tenFile, bool tuDongGhiDe) const {
+    khoiTaoThuMucHeThong();
+    string duongDan = chuanHoaDuongDan(tenFile, tuDongGhiDe ? DIR_MAC_DINH : DIR_CHUYEN_BIET);
+
+    vector<DocGia> dsMoi;
+    for (int i = 0; i < HASH_SIZE; i++) {
+        NodeDG* cur = buckets[i];
+        while (cur != NULL) {
+            dsMoi.push_back(cur->data);
+            cur = cur->next;
+        }
+    }
+
+    if (tuDongGhiDe) {
+        ofstream fOut(duongDan.c_str(), ios::out | ios::binary);
+        if (!fOut) {
+            cout << "[!] Khong ghi duoc " << duongDan << endl;
+            return;
+        }
+        for (size_t i = 0; i < dsMoi.size(); ++i) {
+            ghiMotDocGia(fOut, dsMoi[i]);
+        }
+        fOut.close();
+        cout << "[OK] Da tu dong luu " << dsMoi.size() << " doc gia ra " << duongDan << "\n";
+        return;
+    }
+
+    vector<DocGia> dsCu;
+    ifstream fIn(duongDan.c_str(), ios::in | ios::binary);
+    if (fIn) {
+        DocGia tmp;
+        while (docMotDocGia(fIn, tmp)) {
+            dsCu.push_back(tmp);
+        }
+        fIn.close();
+    }
+
+    int demTrung = 0;
+    for (size_t i = 0; i < dsMoi.size(); ++i) {
+        for (size_t j = 0; j < dsCu.size(); ++j) {
+            if (dsMoi[i].CMND == dsCu[j].CMND) {
+                demTrung++;
+                break;
+            }
+        }
+    }
+
+    bool choPhepGhiDe = false;
+    if (demTrung > 0) {
+        cout << "File " << duongDan << " da co " << demTrung << " doc gia trung CMND.\n";
+        cout << "Co ghi de du lieu cu khong? (y/n): ";
+        string traloi;
+        getline(cin, traloi);
+        if (!traloi.empty() && (traloi[0] == 'y' || traloi[0] == 'Y')) {
+            choPhepGhiDe = true;
+        }
+    }
+
+    for (size_t i = 0; i < dsMoi.size(); ++i) {
+        bool timThay = false;
+        for (size_t j = 0; j < dsCu.size(); ++j) {
+            if (dsMoi[i].CMND == dsCu[j].CMND) {
+                timThay = true;
+                if (choPhepGhiDe) {
+                    dsCu[j] = dsMoi[i];
+                }
+                break;
+            }
+        }
+        if (!timThay) {
+            dsCu.push_back(dsMoi[i]);
+        }
+    }
+
+    ofstream fOut(duongDan.c_str(), ios::out | ios::binary);
+    if (!fOut) {
+        cout << "[!] Khong ghi duoc file " << duongDan << "!\n";
+        return;
+    }
+    for (size_t i = 0; i < dsCu.size(); ++i) {
+        ghiMotDocGia(fOut, dsCu[i]);
+    }
+    fOut.close();
+    cout << "[OK] Da luu " << dsCu.size() << " doc gia ra " << duongDan << endl;
+}
+
+void QuanLyDocGia::docFile(const string& tenFile, bool ghiDeDanhSachHienTai) {
+    string duongDan = tenFile;
+    ifstream f(duongDan.c_str(), ios::in | ios::binary);
+    if (!f) {
+        string duongDanCB = chuanHoaDuongDan(tenFile, DIR_CHUYEN_BIET);
+        f.open(duongDanCB.c_str(), ios::in | ios::binary);
+        if (!f) {
+            cout << "[!] Khong thay file " << tenFile << endl;
+            return;
+        }
+        duongDan = duongDanCB;
+    }
+
+    if (ghiDeDanhSachHienTai) {
+        giaiPhongBangBam();
+    }
+
+    DocGia dg;
+    int dem = 0;
+    while (docMotDocGia(f, dg)) {
+        if (!cmndHopLe(dg.CMND)) continue;
+        if (timTheoCMND(dg.CMND) == NULL) {
+            chenVaoBangBam(dg);
+            dem++;
+        }
+    }
+    f.close();
+    cout << "[OK] Da nap " << dem << " doc gia tu file " << duongDan << endl;
+}
+
+void QuanLyDocGia::saoLuuTheoNgay() const {
+    saoLuuMotFileTheoNgay(fileMacDinh);
+}
+
+void QuanLyDocGia::tuDongKhoiDongDuLieu() {
+    khoiTaoThuMucHeThong();
+    ifstream kiemTra(fileMacDinh.c_str(), ios::in | ios::binary);
+    if (kiemTra.good()) {
+        kiemTra.close();
+        docFile(fileMacDinh, true);
+    }
+    else {
+        kiemTra.close();
+        cout << "[!] Chua co file " << fileMacDinh << ", bat dau voi danh sach doc gia rong.\n";
+    }
+}
+
+void QuanLyDocGia::tuDongLuuDuLieu() const {
+    xuatFile(fileMacDinh, true);
+}
+
+// ============================================================
+//         MENU PHAN QUYEN QUAN LY DOC GIA (KHONG CLEAR)
+// ============================================================
+void QuanLyDocGia::MenuQuanLyDocGia(const QuanLyMuonTra& qlMT, int quyen, const string& cmndHienTai) {
+    datMauTheoQuyen(quyen);
+    int chon;
+
+    if (quyen == QUYEN_DOC_GIA) {
+        do {
+            cout << "\n+====================================================+\n";
+            cout << "|              HO SO DOC GIA CA NHAN                 |\n";
+            cout << "+====================================================+\n";
+            cout << "|  1. Xem thong tin the doc gia cua toi              |\n";
+            cout << "|  2. Cap nhat Email / So dien thoai                 |\n";
+            cout << "|  0. Quay lai menu chinh                            |\n";
+            cout << "+====================================================+\n";
+            cout << " Chon chuc nang: ";
+            cin >> chon;
+            cin.ignore();
+
+            switch (chon) {
+            case 0:
+                tuDongLuuDuLieu();
+                break;
+            case 1: {
+                NodeDG* p = timTheoCMND(cmndHienTai);
+                if (p == NULL) {
+                    cout << "  [!] Chua tim thay ho so the doc gia gan voi CMND: " << cmndHienTai << "\n";
+                    cout << "  Vui long lien he Thu thu tai quay de cap the doc gia!\n";
+                }
+                else {
+                    cout << "\n  --- THONG TIN THE DOC GIA ---\n";
+                    cout << "  CMND     : " << p->data.CMND << "\n";
+                    cout << "  Ho ten   : " << p->data.HoTen << "\n";
+                    cout << "  Email    : " << p->data.Email << "\n";
+                    cout << "  SDT      : " << p->data.SDT << "\n";
+                    cout << "  Loai the : " << p->data.LoaiThe << "\n";
+                }
+                break;
+            }
+            case 2:
+                suaThongTinCaNhan(cmndHienTai);
+                break;
+            default:
+                cout << "  [!] Lua chon khong hop le, chon lai.\n";
+            }
+        } while (chon != 0);
+        return;
+    }
 
     do {
-        cout << "\n==================== MENU QUAN LY DOC GIA ====================\n";
-        cout << "1. Them doc gia moi\n";
-        cout << "2. Tim kiem doc gia theo CMND\n";
-        cout << "3. Sua thong tin doc gia\n";
-        cout << "4. Xoa doc gia\n";
-        cout << "5. Thong ke theo loai the\n";
-        cout << "6. Hien thi danh sach DOC GIA\n";
-        cout << "7. Ghi danh sach ra file nhi phan\n";
-        cout << "8. Doc danh sach tu file nhi phan\n";
-        cout << "9. Thoat\n";
-        cout << "===============================================================\n";
-        cout << "Nhap lua chon (1-9): ";
-        cin >> choice;
+        cout << "\n+====================================================+\n";
+        cout << "|                  QUAN LY DOC GIA                   |\n";
+        cout << "+====================================================+\n";
+        cout << "|  1. Them doc gia moi                               |\n";
+        if (quyen == QUYEN_ADMIN) {
+            cout << "|  2. Xoa doc gia theo CMND (Chi Admin)              |\n";
+        }
+        cout << "|  3. Sua thong tin doc gia theo CMND                |\n";
+        cout << "|  4. Tim doc gia theo CMND                          |\n";
+        cout << "|  5. In danh sach doc gia                           |\n";
+        cout << "|  6. Thong ke doc gia theo loai the                 |\n";
+        if (quyen == QUYEN_ADMIN) {
+            cout << "|  7. So sanh hieu nang tim kiem (Chi Admin)         |\n";
+            cout << "|  8. Xuat danh sach doc gia ra file (Chi Admin)     |\n";
+            cout << "|  9. Nhap danh sach doc gia tu file (Chi Admin)     |\n";
+        }
+        cout << "|  0. Quay lai menu chinh                            |\n";
+        cout << "+====================================================+\n";
+        cout << " Chon chuc nang: ";
+        cin >> chon;
+        cin.ignore();
 
-        switch (choice) {
-        case 1: {
-            string cmnd, ten, email, sdt, loaiThe;
-            cout << "CMND: "; cin >> cmnd;
-            cin.ignore();
-            cout << "Ho ten: "; getline(cin, ten);
-            cout << "Email: "; getline(cin, email);
-            cout << "SDT: "; getline(cin, sdt);
-            cout << "Loai the: "; getline(cin, loaiThe);
-            insert(ht, cmnd, ten, email, sdt, loaiThe);
+        switch (chon) {
+        case 0:
+            tuDongLuuDuLieu();
             break;
-        }
-        case 2: {
-            string cmnd; int steps = 0;
-            cout << "CMND can tim: "; cin >> cmnd;
-            DocGia* found = searchByCMND(ht, cmnd, steps);
-            if (found) {
-                cout << "-> Tim thay: " << found->hoTen << " (So buoc: " << steps << ")\n";
+        case 1:
+            themDocGia();
+            break;
+        case 2:
+            if (quyen != QUYEN_ADMIN) {
+                cout << "  [TU CHOI] Chi Admin moi co quyen xoa doc gia!\n";
+                break;
             }
-            else {
-                cout << "-> Khong tim thay!\n";
-            }
+            xoaDocGia(qlMT);
             break;
-        }
-        case 3: {
-            string cmnd, ten, email, sdt, loaiThe;
-            cout << "CMND can sua: "; cin >> cmnd;
-            cin.ignore();
-            cout << "Ho ten moi: "; getline(cin, ten);
-            cout << "Email moi: "; getline(cin, email);
-            cout << "SDT moi: "; getline(cin, sdt);
-            cout << "Loai the moi: "; getline(cin, loaiThe);
-            update(ht, cmnd, ten, email, sdt, loaiThe);
+        case 3:
+            suaDocGia();
             break;
-        }
-        case 4: {
-            string cmnd;
-            cout << "CMND can xoa: "; cin >> cmnd;
-            remove(ht, cmnd);
+        case 4:
+            timKiemDocGia();
             break;
-        }
-        case 5: {
-            string loaiThe;
-            cout << "Loai the thong ke: "; cin.ignore(); getline(cin, loaiThe);
-            thongKeTheoLoaiThe(ht, loaiThe);
+        case 5:
+            inDanhSachDocGia();
             break;
-        }
         case 6:
-            display(ht);
+            thongKeTheoLoaiThe();
             break;
-        case 7: {
-            string tenFile;
-            cout << "Nhap ten file (Enter de dung '" << defaultFile << "'): ";
-            cin.ignore();
-            getline(cin, tenFile);
-            if (tenFile.empty()) tenFile = defaultFile;
-
-            if (ghiFileNhiPhan(ht, tenFile)) {
-                cout << "-> Ghi file nhi phan '" << tenFile << "' thanh cong!\n";
+        case 7:
+            if (quyen != QUYEN_ADMIN) {
+                cout << "  [TU CHOI] Chuc nang nay chi danh cho Admin!\n";
+                break;
             }
-            else {
-                cout << "-> Loi khi ghi file nhi phan!\n";
-            }
+            soSanhHieuNangTimKiem();
             break;
-        }
         case 8: {
+            if (quyen != QUYEN_ADMIN) {
+                cout << "  [TU CHOI] Chuc nang nay chi danh cho Admin!\n";
+                break;
+            }
             string tenFile;
-            cout << "Nhap ten file (Enter de dung '" << defaultFile << "'): ";
-            cin.ignore();
+            cout << "  Ten file xuat (luu trong FileChuyenBiet) [Enter = DocGia_xuat.bin]: ";
             getline(cin, tenFile);
-            if (tenFile.empty()) tenFile = defaultFile;
+            if (tenFile.empty()) tenFile = "DocGia_xuat.bin";
+            xuatFile(chuanHoaDuongDan(tenFile, DIR_CHUYEN_BIET), false);
+            break;
+        }
+        case 9: {
+            if (quyen != QUYEN_ADMIN) {
+                cout << "  [TU CHOI] Chuc nang nay chi danh cho Admin!\n";
+                break;
+            }
+            string tenFile;
+            cout << "  Nhap ten file can nap (tim trong FileChuyenBiet) [Enter = DocGia_xuat.bin]: ";
+            getline(cin, tenFile);
+            if (tenFile.empty()) tenFile = "DocGia_xuat.bin";
+            string duongDan = chuanHoaDuongDan(tenFile, DIR_CHUYEN_BIET);
 
-            if (docFileNhiPhan(ht, tenFile)) {
-                cout << "-> Doc file nhi phan '" << tenFile << "' thanh cong!\n";
+            ifstream kiemTraNhap(duongDan.c_str(), ios::in | ios::binary);
+            if (!kiemTraNhap.good()) {
+                cout << "  [!] Khong the mo file " << duongDan << ".\n";
+                kiemTraNhap.close();
+                break;
             }
-            else {
-                cout << "-> Loi khi doc file nhi phan (file khong ton tai hoac du lieu loi)!\n";
-            }
+            kiemTraNhap.close();
+
+            docFile(duongDan, true);
+            tuDongLuuDuLieu();
             break;
         }
-        case 9:
-            giaiPhongHashTable(ht);
-            cout << "Thoat chuong trinh!\n";
-            break;
         default:
-            cout << "Lua chon khong hop le!\n";
+            cout << "  [!] Lua chon khong hop le, chon lai.\n";
         }
-    } while (choice != 9);
+    } while (chon != 0);
 }

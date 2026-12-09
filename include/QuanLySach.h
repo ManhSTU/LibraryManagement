@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include <iostream>
 #include <windows.h>
 #include <fstream>
@@ -8,9 +8,15 @@
 #include <algorithm>
 #include <vector>
 #include <ctime>
+#include <iomanip>
+#include "DangNhap.h"
 using namespace std;
 
-// ================== CAU TRUC DU LIEU ==================
+// ================== TEN FILE MAC DINH DANH MUC SACH ==================
+const string FILE_SACH_ASC_MAC_DINH  = "DataMacDinh\\dmSachisbnASC.bin";
+const string FILE_SACH_DESC_MAC_DINH = "DataMacDinh\\dmSachisbnDESC.bin";
+
+// ================== CAU TRUC DU LIEU SACH ==================
 struct Sach {
     string TenSach;      // ten sach
     string ISBN;         // ma ISBN - dung string de giu so 0 dau
@@ -24,7 +30,7 @@ struct Node {
     Sach data;
     Node* left;
     Node* right;
-    int h;               // chieu cao
+    int h;               // chieu cao cay AVL
 };
 
 typedef Node* AVLSach;
@@ -65,8 +71,8 @@ struct DoThiSach {
     int soDinh;          // tong so dinh trong do thi
 };
 
-// ================== MENU ==================
-void MenuQuanLySach();
+// ================== MENU PHAN QUYEN QUAN LY SACH ==================
+void MenuQuanLySach(AVLSach& dmsach, int quyen);
 
 // ================== TIEN ICH CAY AVL ==================
 int DoCao(Node* root);
@@ -74,29 +80,28 @@ int CanBang(Node* root);
 Node* taoNode(const Sach& sach);
 Node* insert(Node* root, const Sach& sach);
 
-// cac ham xoay cay
+// Cac ham xoay cay AVL
 Node* xoayPhai(Node* y);
 Node* xoayTrai(Node* x);
-
 Node* nodeNhoNhat(Node* root);
 
-// ================== YEU CAU 1 ==================
+// ================== YEU CAU 1: THEM / XOA / SUA SACH ==================
 Node* Xoa(AVLSach dmsach, const string& ISBN);
 Node* Sua(AVLSach dmsach, const string& ISBN);
-bool Them(AVLSach dmsach,Sach& s);
+bool Them(AVLSach dmsach, Sach& s);
 bool isbnHopLe(const string& ISBN);
 
-// ================== YEU CAU 2 ==================
+// ================== YEU CAU 2: TIM THEO ISBN ==================
 Node* TimISBN(AVLSach dmsach, const string& ISBN);
 
-// ================== YEU CAU 3 ==================
+// ================== YEU CAU 3: IN DANH MUC TANG DAN THEO ISBN ==================
 BSTNode* taoNodeBST(const Sach& sach);
 BSTNode* insertBST(BSTNode* root, const Sach& sach);
 void chuyenAVLSangBST(AVLSach avlRoot, BSTSach& bstRoot);
 void InISBN_BST(BSTSach root);
 void giaiPhongBST(BSTSach& root);
 
-// ================== YEU CAU 4: TIM THEO TIEN TO TEN SACH BANG TRIE ==================
+// ================== YEU CAU 4: TIM THEO TIEN TO TEN SACH ==================
 TrieNode* taoNutTrie();
 void chenTrie(TrieNode* goc, const Sach& sach);
 void inKetQuaTrie(TrieNode* nut);
@@ -105,7 +110,7 @@ void giaiPhongDanhSachTrie(TrieSachNode*& dsSach);
 void napAVLTrie(AVLSach root, TrieNode* goc);
 void giaiPhongTrie(TrieNode* goc);
 
-// ================== YEU CAU 5: GOI Y SACH CUNG THE LOAI BANG DO THI ==================
+// ================== YEU CAU 5: GOI Y SACH CUNG THE LOAI ==================
 void khoiTaoDoThi(DoThiSach& doThi, int soLuong);
 void demSach(AVLSach root, int& dem);
 void napSachVaoDoThi(AVLSach root, DoThiSach& doThi, int& viTri);
@@ -118,14 +123,18 @@ void giaiPhongDanhSachKe(NutKe*& dsKe);
 void giaiPhongDoThi(DoThiSach& doThi);
 void MenuGoiYSach(AVLSach dmsach);
 
-// ================== YEU CAU 6 ==================
-void ghiString(ofstream& f,const string& str);
+// ================== YEU CAU 6: GHI / DOC FILE & SAO LUU ==================
+void ghiString(ofstream& f, const string& str);
 bool docString(ifstream& f, string& str);
-void ghiMotSach(ofstream& f,const Sach& s);
+void ghiMotSach(ofstream& f, const Sach& s);
 bool docMotSach(ifstream& f, Sach& s);
-void xuatFile(AVLSach dmsach, const string& tenFileASC, const string& tenFileDESC,bool tuDongGhiDe=false);
+void xuatFile(AVLSach dmsach, const string& tenFileASC = FILE_SACH_ASC_MAC_DINH, const string& tenFileDESC = FILE_SACH_DESC_MAC_DINH, bool tuDongGhiDe = false);
 AVLSach docFile(const string& tenFile);
+void xuatDanhMucSachTXT(AVLSach dmsach, const string& tenFileTXT = "FileChuyenBiet\\DanhMucSach.txt");
+void nhapDanhMucSachTXT(AVLSach& dmsach, const string& tenFileTXT = "FileChuyenBiet\\DanhMucSach.txt");
 
 // ================== TIEN ICH KHAC ==================
 void giaiPhong(AVLSach& root);
 void saoLuuTheoNgay(const string& tenFile);
+void saoLuuTatCaFileSachTheoNgay();
+AVLSach tuDongKhoiDongDuLieuSach();

@@ -1,0 +1,88 @@
+================================================================================
+         TAI LIEU PHAN QUYEN CHUC NANG HE THONG QUAN LY THU VIEN
+================================================================================
+
+I. DANH SACH TAI KHOAN MAC DINH & QUY TAC QUAN LY TAI KHOAN
+--------------------------------------------------------------------------------
+1. File luu tru tai khoan: "accounts.txt" (tu dong tao khi khoi dong lan dau,
+   co sao luu theo ngay vao thu muc "Backup\accounts_YYYY-MM-DD.txt").
+2. Danh sach tai khoan khoi tao san:
+   - Quyen ADMIN (Mau menu: Do sang):
+     + Username: ManhNghia | Password: doantinhoc2026
+   - Quyen THU THU (Mau menu: Xanh ngoc sang):
+     + Username: NDManh    | Password: manhmeo
+     + Username: LTNghia   | Password: Nghialazy
+   - Quyen DOC GIA (Mau menu: Xanh la sang):
+     + Username: docgia1   | Password: dg123 (CMND lien ket: 001000000001)
+     + Username: docgia2   | Password: dg234 (CMND lien ket: 001000000002)
+     + Username: docgia3   | Password: dg345 (CMND lien ket: 001000000003)
+     + Username: docgia4   | Password: dg456 (CMND lien ket: 001000000004)
+3. Dang ky & Doi mat khau:
+   - Dang ky Doc gia: Ai cung co the tu dang ky (nhap Username, Password, CMND).
+   - Dang ky Thu thu: Bat buoc nhap ma xac nhan cua Admin la "chophep"
+     (khai bao tai hang so CODE_ADMIN_TAO_THU_THU trong file DangNhap.h).
+   - Doi mat khau: Nhap Username, Mat khau cu va Mat khau moi de cap nhat.
+
+II. CHI TIET CHUC NANG CUA TUNG LOAI TAI KHOAN
+--------------------------------------------------------------------------------
+1. QUYEN ADMIN (Quan tri vien he thong - Toan quyen)
+   - Quan ly Sach:
+     + Them sach moi, Sua thong tin sach theo ISBN.
+     + Xoa sach theo ISBN (Doc quyen Admin).
+     + Tim sach theo ISBN, Tim theo tien to ten sach, Goi y sach cung the loai.
+     + In danh muc sach sap xep tang dan theo ISBN.
+     + Import / Export danh muc sach ra file van ban (.txt).
+     + Xuat / Nhap file nhi phan thu cong (Doc quyen Admin).
+   - Quan ly Doc gia:
+     + Them doc gia moi, Sua thong tin doc gia theo CMND.
+     + Xoa doc gia theo CMND (Doc quyen Admin, co kiem tra dang muon sach).
+     + Tim kiem doc gia theo CMND, In danh sach doc gia, Thong ke theo loai the.
+     + Do va so sanh hieu nang tim kiem (Doc quyen Admin).
+     + Xuat / Nhap file nhi phan doc gia thu cong (Doc quyen Admin).
+   - Quan ly Muon - Tra:
+     + Lap phieu muon sach (kiem tra qua han, toi da 5 cuon, con sach).
+     + Tra sach & Tinh tien phat qua han (5.000 VND/ngay).
+     + Xem toan bo danh sach phieu muon, Xem lich su giao dich, Thong ke tong quan.
+     + Xuat / Nhap file phieu muon thu cong (Doc quyen Admin).
+   - Thong ke - Bao cao:
+     + Xem & luu file thong ke luot muon theo Thang, The loai, Doc gia.
+     + Xem & luu file Top 10 sach muon nhieu nhat, Top 10 doc gia muon nhieu nhat.
+     + Xuat bao cao tong hop ra file van ban (.txt) va file Excel (.csv).
+   - Tai khoan:
+     + Cap tai khoan Thu thu moi, Doi mat khau, Dang xuat.
+
+2. QUYEN THU THU (Nhan vien nghiep vu thu vien)
+   - Quan ly Sach:
+     + Them sach moi, Sua thong tin sach theo ISBN.
+     + Tra cuu theo ISBN, Tim theo tien to ten sach, Goi y sach cung the loai.
+     + In danh muc sach, Import / Export danh muc sach ra file van ban (.txt).
+     * Khong duoc xoa sach khoi he thong va khong can thiep file nhi phan goc.
+   - Quan ly Doc gia:
+     + Dang ky cap the doc gia moi, Sua thong tin doc gia.
+     + Tim doc gia theo CMND, In danh sach doc gia, Thong ke theo loai the.
+     * Khong duoc xoa ho so doc gia.
+   - Quan ly Muon - Tra:
+     + Lap phieu muon sach cho doc gia, Nhan tra sach & thu tien phat qua han.
+     + Xem danh sach phieu muon, Xem lich su giao dich, Thong ke muon - tra.
+   - Thong ke - Bao cao:
+     + Xem cac bao cao thong ke va xuat bao cao tong hop (.txt / .csv).
+   - Tai khoan:
+     + Doi mat khau ca nhan, Dang xuat.
+
+3. QUYEN DOC GIA (Nguoi su dung thu vien)
+   - Tra cuu Sach:
+     + Tim sach theo ma ISBN, Tim sach theo tien to ten sach.
+     + Xem danh muc sach hien co cua thu vien.
+     + Nhan goi y sach cung the loai.
+   - Ho so Doc gia ca nhan:
+     + Xem thong tin the doc gia gan voi CMND cua ban than.
+     + Tu cap nhat Email va So dien thoai ca nhan.
+   - Muon - Tra ca nhan:
+     + Chi xem duoc danh sach phieu muon va lich su giao dich cua chinh minh
+       (khong xem duoc du lieu cua doc gia khac).
+   - Thong ke cong khai:
+     + Xem luot muon theo thang, luot muon theo the loai va Top 10 sach noi bat
+       (khong xem duoc thong tin xep hang ca nhan cua doc gia khac).
+   - Tai khoan:
+     + Tu dang ky tai khoan moi, Doi mat khau, Dang xuat.
+================================================================================

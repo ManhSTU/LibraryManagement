@@ -1,37 +1,65 @@
 #pragma once
+#include "QuanLySach.h"
+#include "DangNhap.h"
+#include <iomanip>
+#include <chrono>
 
-#include <iostream>
-#include <vector>
-#include <string>
-#include <fstream>
+class QuanLyMuonTra;
 
-using namespace std;
-
-// Cau truc Doc gia
+// ================== CAU TRUC DU LIEU DOC GIA ==================
 struct DocGia {
-    string cmnd, hoTen, email, sdt, loaiThe;
-    DocGia* next;
+    string CMND;         // ma dinh danh (khoa chinh bam)
+    string HoTen;        // ho va ten doc gia
+    string Email;        // dia chi email
+    string SDT;          // so dien thoai
+    string LoaiThe;      // loai the (Sinh vien / Giang vien / VIP)
 };
 
-// Cau truc Bang bam
-struct HashTable {
-    int capacity;
-    vector<DocGia*> table;
+struct NodeDG {
+    DocGia data;
+    NodeDG* next;
 };
 
-// Nguyen mau ham
-int hashFunction(string cmnd, int cap);
-void khoiTaoHashTable(HashTable& ht, int size);
-void giaiPhongHashTable(HashTable& ht);
-void insert(HashTable& ht, string cmnd, string hoTen, string email, string sdt, string loaiThe);
-DocGia* searchByCMND(HashTable& ht, string cmnd, int& steps);
-void update(HashTable& ht, string cmnd, string hoTen, string email, string sdt, string loaiThe);
-void remove(HashTable& ht, string cmnd);
-void thongKeTheoLoaiThe(HashTable& ht, string loaiThe);
-void display(HashTable& ht);
+// ================== LOP QUAN LY DOC GIA ==================
+class QuanLyDocGia {
+private:
+    static const int HASH_SIZE = 101;
+    NodeDG* buckets[HASH_SIZE];
+    int soLuong;
+    string fileMacDinh;                    // mac dinh "DataMacDinh\\DocGia.bin"
 
-// Doc / ghi file nhi phan
-bool ghiFileNhiPhan(const HashTable& ht, const string& tenFile);
-bool docFileNhiPhan(HashTable& ht, const string& tenFile);
+    int hamBamCMND(const string& cmnd) const;
+    void chenVaoBangBam(const DocGia& dg);
+    void giaiPhongBangBam();
 
-void runMenu(HashTable& ht);
+    void ghiMotDocGia(ofstream& f, const DocGia& dg) const;
+    bool docMotDocGia(ifstream& f, DocGia& dg) const;
+
+public:
+    QuanLyDocGia(const string& tenFileMacDinh = "DataMacDinh\\DocGia.bin");
+    ~QuanLyDocGia();
+
+    bool cmndHopLe(const string& cmnd) const;
+    NodeDG* timTheoCMND(const string& cmnd) const;
+    int laySoLuong() const;
+    string layFileMacDinh() const;
+
+    bool nhapThongTinDocGiaMoi(DocGia& dg) const;
+    void themDocGia();
+    void xoaDocGia(const QuanLyMuonTra& qlMT);
+    void suaDocGia();
+    void suaThongTinCaNhan(const string& cmndCaNhan);
+
+    void timKiemDocGia() const;
+    void inDanhSachDocGia() const;
+    void thongKeTheoLoaiThe() const;
+    void soSanhHieuNangTimKiem() const;
+
+    void saoLuuTheoNgay() const;
+    void xuatFile(const string& tenFile, bool tuDongGhiDe = false) const;
+    void docFile(const string& tenFile, bool ghiDeDanhSachHienTai = true);
+    void tuDongKhoiDongDuLieu();
+    void tuDongLuuDuLieu() const;
+
+    void MenuQuanLyDocGia(const QuanLyMuonTra& qlMT, int quyen, const string& cmndHienTai = "");
+};

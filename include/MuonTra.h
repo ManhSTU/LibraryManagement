@@ -1,76 +1,94 @@
-#ifndef MUONTRA_H
-#define MUONTRA_H
-
-#define _CRT_SECURE_NO_WARNINGS
+#pragma once
+#include "QuanLySach.h"
 #include "QuanLyDocGia.h"
-#include <string>
+#include "DangNhap.h"
+#include <iomanip>
 
-struct SachKho {
-    char isbn[25];
-    char tenSach[60];
-    int tongSoLuong;
-    int dangMuon;
-};
-
+// ================== CAU TRUC PHIEU MUON ==================
 struct PhieuMuon {
-    char maPhieu[20];
-    char cmnd[20];
-    char isbn[25];
-    int ngayMuon;      // YYYYMMDD
-    int ngayHenTra;    // YYYYMMDD
-    int ngayTraThucTe; // 0 neu chua tra
-    bool daTra;
-    double tienPhat;
-    PhieuMuon* next;
+    string MaPhieu;      // ma phieu muon
+    string CMND;         // CMND doc gia muon
+    string ISBN;         // ma ISBN sach muon
+    int NgayMuon;        // dinh dang YYYYMMDD
+    int NgayHenTra;      // dinh dang YYYYMMDD
+    int NgayTraThucTe;   // 0 neu chua tra
+    bool DaTra;          // trang thai da tra hay chua
+    double TienPhat;     // tien phat tre han (VND)
 };
 
+struct NodePM {
+    PhieuMuon data;
+    NodePM* next;
+};
+
+// ================== CAU TRUC LICH SU GIAO DICH ==================
 struct LichSuGD {
-    char maPhieu[20];
-    char cmnd[20];
-    char isbn[25];
-    char loaiGD[20];   // MUON hoac TRA
-    int ngayGD;
-    double soTienPhat;
+    string MaPhieu;
+    string CMND;
+    string ISBN;
+    string LoaiGD;       // "MUON" hoac "TRA"
+    int NgayGD;          // dinh dang YYYYMMDD
+    double SoTienPhat;
 };
 
+// ================== LOP QUAN LY MUON - TRA SACH ==================
 class QuanLyMuonTra {
 private:
-    SachKho* dsSach;
-    int soLuongSach;
+    NodePM* headPM;
 
-    // Linked List cho phieu muon
-    PhieuMuon* headPhieu;
-
-    // Dynamic Array cho lich su giao dich
     LichSuGD* dsLichSu;
     int soLuongLS;
     int sucChuaLS;
 
-    const std::string FILE_PHIEU = "phieumuon.bin";
-    const std::string FILE_LICHSU = "lichsu.bin";
-    const int MAX_MUON_TOI_DA = 5;
-    const double PHI_PHAT_MOI_NGAY = 5000.0;
+    string filePhieuMacDinh;      // mac dinh "DataMacDinh\\PhieuMuon.bin"
+    string fileLichSuMacDinh;     // mac dinh "DataMacDinh\\LichSuGD.bin"
+    string fileLogVanBan;         // mac dinh "DataMacDinh\\log_giaodich.txt"
+    static const int MAX_MUON_TOI_DA = 5;
+    static const int PHI_PHAT_MOI_NGAY = 5000;
 
+    void chenCuoiDSPM(const PhieuMuon& pm);
+    void giaiPhongDSPM();
+    void themLichSu(const LichSuGD& gd);
+    void giaiPhongLichSu();
+
+    bool ngayHopLe(int yyyymmdd) const;
     long long sangSoNgay(int yyyymmdd) const;
-    int timIndexSach(const char* isbn) const;
-    void themLichSu(const char* maPhieu, const char* cmnd, const char* isbn,
-        const char* loaiGD, int ngayGD, double tienPhat);
+
+    void ghiMotPhieuMuon(ofstream& f, const PhieuMuon& pm) const;
+    bool docMotPhieuMuon(ifstream& f, PhieuMuon& pm) const;
+    void ghiMotLichSu(ofstream& f, const LichSuGD& gd) const;
+    bool docMotLichSu(ifstream& f, LichSuGD& gd) const;
+    void ghiLogGiaoDichTXT(const LichSuGD& gd) const;
 
 public:
-    QuanLyMuonTra();
+    QuanLyMuonTra(const string& filePM = "DataMacDinh\\PhieuMuon.bin",
+                  const string& fileLS = "DataMacDinh\\LichSuGD.bin",
+                  const string& fileLog = "DataMacDinh\\log_giaodich.txt");
     ~QuanLyMuonTra();
 
-    int demSachDangMuon(const char* cmnd) const;
-    bool coPhieuQuaHan(const char* cmnd, int ngayHienTai) const;
+    NodePM* layHeadPhieuMuon() const;
+    const LichSuGD* layMangLichSu() const;
+    int laySoLuongLichSu() const;
 
-    void hienThiKhoSach() const;
-    void lapPhieuMuon(const QuanLyDocGia& qlDG);
-    void traSach();
-    void xemDanhSachPhieuMuon() const;
-    void xemLichSuGiaoDich() const;
+    NodePM* timPhieuMuon(const string& maPhieu) const;
+    int demSachDangMuon(const string& cmnd) const;
+    bool coPhieuQuaHan(const string& cmnd, int ngayHienTai) const;
 
-    void luuFile() const;
-    void docFile();
+    void lapPhieuMuon(const QuanLyDocGia& qlDG, AVLSach& dmsach);
+    void traSach(AVLSach& dmsach);
+    void inDanhSachPhieuMuon() const;
+    void inPhieuMuonCaNhan(const string& cmnd) const;
+    void inLichSuGiaoDich() const;
+    void inLichSuCaNhan(const string& cmnd) const;
+    void thongKeMuonTra() const;
+
+    void saoLuuTheoNgay() const;
+    void xuatFilePhieuMuon(const string& tenFile, bool tuDongGhiDe = false) const;
+    void docFilePhieuMuon(const string& tenFile, bool ghiDeDanhSachHienTai = true);
+    void xuatFileLichSu(const string& tenFile) const;
+    void docFileLichSu(const string& tenFile);
+    void tuDongKhoiDongDuLieu();
+    void tuDongLuuDuLieu() const;
+
+    void MenuMuonTra(const QuanLyDocGia& qlDG, AVLSach& dmsach, int quyen, const string& cmndHienTai = "");
 };
-
-#endif

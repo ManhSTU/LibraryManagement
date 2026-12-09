@@ -1,0 +1,21 @@
+# Dinh dang: CMND|HoTen|Email|SDT|LoaiThe
+001000000001|Nguyen Minh Anh|minhanh.nguyen@gmail.com|0901234501|Sinh vien
+001000000002|Tran Quoc Bao|quocbao.tran@gmail.com|0901234502|Sinh vien
+001000000003|Le Thi Thu Ha|thuha.le@gmail.com|0901234503|Giang vien
+001000000004|Pham Hoang Nam|hoangnam.pham@gmail.com|0901234504|VIP
+001000000005|Hoang Gia Huy|giahuy.hoang@gmail.com|0912345605|Sinh vien
+001000000006|Vu Ngoc Lan|ngoclan.vu@gmail.com|0912345606|Sinh vien
+001000000007|Dang Tuan Kiet|tuankiet.dang@gmail.com|0912345607|Giang vien
+001000000008|Bui Thanh Thao|thanhthao.bui@gmail.com|0912345608|Sinh vien
+001000000009|Do Quang Minh|quangminh.do@gmail.com|0987654309|VIP
+001000000010|Ngo Phuong Linh|phuonglinh.ngo@gmail.com|0987654310|Sinh vien
+001000000011|Duong Duc Thang|ducthang.duong@gmail.com|0987654311|Sinh vien
+001000000012|Ly Khanh Vy|khanhvy.ly@gmail.com|0987654312|Giang vien
+001000000013|Truong Van Hung|vanhung.truong@gmail.com|0934567813|Sinh vien
+001000000014|Dinh Mai Phuong|maiphuong.dinh@gmail.com|0934567814|VIP
+001000000015|Phan Thanh Tung|thanhtung.phan@gmail.com|0934567815|Sinh vien
+001000000016|Vo Thi Kim Ngan|kimngan.vo@gmail.com|0934567816|Sinh vien
+001000000017|Lam Bao Chau|baochau.lam@gmail.com|0978123417|Giang vien
+001000000018|Trinh Hai Dang|haidang.trinh@gmail.com|0978123418|Sinh vien
+001000000019|Mai Xuan Truong|xuantruong.mai@gmail.com|0978123419|Sinh vien
+001000000020|Ha Kieu Trang|kieutrang.ha@gmail.com|0978123420|VIP
