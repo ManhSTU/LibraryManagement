@@ -1,0 +1,4 @@
+# Dinh dang: maAdminCap|trangThai(true:chua dung, false:da dung)|maThuThuLienKet
+TTmot|false|THUTHU1
+TT2|false|THUTHU2
+TTba|true|CHUA_GAN

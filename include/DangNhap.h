@@ -10,8 +10,8 @@
 using namespace std;
 
 // ================== CAU HINH THU MUC LUU TRU ==================
-const string DIR_MAC_DINH    = "DataMacDinh\\";
-const string DIR_BACKUP      = "Backup\\";
+const string DIR_MAC_DINH = "DataMacDinh\\";
+const string DIR_BACKUP = "Backup\\";
 const string DIR_CHUYEN_BIET = "FileChuyenBiet\\";
 
 void khoiTaoThuMucHeThong();
@@ -28,21 +28,24 @@ enum QuyenHan {
     QUYEN_DOC_GIA = 3
 };
 
-// Ma xac nhan de dang ky tai khoan Thu thu (Admin cap)
-const string CODE_ADMIN_TAO_THU_THU = "chophep";
-
 // Mau sac console dac trung cho tung quyen
 const int MAU_MAC_DINH = 7;   // Trang xam mac dinh
 const int MAU_ADMIN = 12;     // Do sang (Admin - Toan quyen)
 const int MAU_THU_THU = 11;   // Xanh ngoc sang (Thu thu - Nghiep vu)
 const int MAU_DOC_GIA = 10;   // Xanh la sang (Doc gia - Tra cuu)
 
-// ================== CAU TRUC TAI KHOAN ==================
+// ================== CAU TRUC TAI KHOAN & MA THU THU ==================
 struct TaiKhoan {
     string username;     // ten dang nhap
     string password;     // mat khau
     int quyen;           // 1: Admin, 2: Thu thu, 3: Doc gia
-    string cmndLienKet;  // CMND tuong ung (dung cho Doc gia de truy xuat phieu muon ca nhan)
+    string cmndLienKet;  // CMND (Doc gia) hoac ma dinh danh (ADMIN, THUTHU1, THUTHU2...)
+};
+
+struct MaThuThu {
+    string ma;              // Ma xac nhan de dang ky tai khoan Thu thu
+    bool chuaDung;          // true: chua su dung, false: da su dung
+    string maThuThuLienKet; // THUTHU1, THUTHU2... hoac CHUA_GAN
 };
 
 // ================== TIEN ICH MAU SAC CONSOLE ==================
@@ -54,20 +57,32 @@ void khoiPhucMauMacDinh();
 class QuanLyTaiKhoan {
 private:
     vector<TaiKhoan> dsTaiKhoan;
+    vector<MaThuThu> dsMaThuThu;
     string fileTaiKhoan;       // Mac dinh: "DataMacDinh\\accounts.txt"
+    string fileMaThuThu;       // Mac dinh: "DataMacDinh\\MaThuThu.txt"
     TaiKhoan taiKhoanHienTai;
 
     void khoiTaoTaiKhoanMacDinh();
+    void khoiTaoMaThuThuMacDinh();
 
 public:
-    QuanLyTaiKhoan(const string& tenFile = "DataMacDinh\\accounts.txt");
+    QuanLyTaiKhoan(const string& tenFile = "DataMacDinh\\accounts.txt",
+        const string& tenFileMaTT = "DataMacDinh\\MaThuThu.txt");
     ~QuanLyTaiKhoan();
 
-    // Doc / Ghi file txt an toan
+    // Doc / Ghi file txt an toan & Sao luu
     void docFileTaiKhoan();
     void ghiFileTaiKhoan() const;
+    void docFileMaThuThu();
+    void ghiFileMaThuThu() const;
     void saoLuuTaiKhoanTheoNgay() const;
     string layFileTaiKhoan() const;
+    string layFileMaThuThu() const;
+
+    // Nghiep vu ma Admin cap cho Thu thu (Chi Admin)
+    bool tonTaiMaThuThu(const string& ma) const;
+    void taoMaAdminChoThuThu();
+    void xemDanhSachMaThuThu() const;
 
     // Nghiep vu tai khoan
     bool tonTaiUsername(const string& user) const;

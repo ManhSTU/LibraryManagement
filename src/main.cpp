@@ -21,7 +21,7 @@ int main()
     khoiTaoThuMucHeThong();
 
     // Khoi tao cac module quan ly (luu file mac dinh trong thu muc DataMacDinh\)
-    QuanLyTaiKhoan qlTK("DataMacDinh\\accounts.txt");
+    QuanLyTaiKhoan qlTK("DataMacDinh\\accounts.txt", "DataMacDinh\\MaThuThu.txt");
     AVLSach dmsach = NULL;
     QuanLyDocGia qlDocGia("DataMacDinh\\DocGia.bin");
     QuanLyMuonTra qlMuonTra("DataMacDinh\\PhieuMuon.bin", "DataMacDinh\\LichSuGD.bin", "DataMacDinh\\log_giaodich.txt");
@@ -32,6 +32,7 @@ int main()
     cout << "       DANG KHOI DONG HE THONG & NAP DU LIEU...         \n";
     cout << "========================================================\n";
     qlTK.docFileTaiKhoan();
+    qlTK.docFileMaThuThu();
     dmsach = tuDongKhoiDongDuLieuSach();
     qlDocGia.tuDongKhoiDongDuLieu();
     qlMuonTra.tuDongKhoiDongDuLieu();
@@ -60,7 +61,7 @@ int main()
             cout << "\n+====================================================+\n";
             cout << "|            HE THONG QUAN LY THU VIEN               |\n";
             cout << "|  Tai khoan: " << left << setw(15) << user
-                 << " | Quyen: " << setw(14) << qlTK.layTenQuyen(quyen) << "|\n";
+                << " | Quyen: " << setw(14) << qlTK.layTenQuyen(quyen) << "|\n";
             cout << "+====================================================+\n";
 
             if (quyen == QUYEN_ADMIN) {
@@ -68,9 +69,10 @@ int main()
                 cout << "|  2. Quan ly doc gia (Toan quyen)                   |\n";
                 cout << "|  3. Quan ly muon - tra sach (Toan quyen)           |\n";
                 cout << "|  4. Thong ke - Bao cao                             |\n";
-                cout << "|  5. Dang ky tai khoan Thu thu moi                  |\n";
-                cout << "|  6. Doi mat khau tai khoan                         |\n";
-                cout << "|  7. Dang xuat                                      |\n";
+                cout << "|  5. Tao ma xac nhan dang ky Thu thu                |\n";
+                cout << "|  6. Dang ky tai khoan Thu thu moi                  |\n";
+                cout << "|  7. Doi mat khau tai khoan                         |\n";
+                cout << "|  8. Dang xuat                                      |\n";
                 cout << "|  0. Luu tat ca du lieu & Thoat chuong trinh        |\n";
             }
             else if (quyen == QUYEN_THU_THU) {
@@ -117,12 +119,15 @@ int main()
                     qlThongKe.MenuThongKeBaoCao(qlMuonTra, qlDocGia, dmsach, quyen);
                     break;
                 case 5:
-                    qlTK.dangKyThuThu();
+                    qlTK.taoMaAdminChoThuThu();
                     break;
                 case 6:
-                    qlTK.doiMatKhau();
+                    qlTK.dangKyThuThu();
                     break;
                 case 7:
+                    qlTK.doiMatKhau();
+                    break;
+                case 8:
                     qlTK.dangXuat();
                     chon = 0;
                     break;
@@ -201,6 +206,7 @@ int main()
     qlDocGia.tuDongLuuDuLieu();
     qlMuonTra.tuDongLuuDuLieu();
     qlTK.ghiFileTaiKhoan();
+    qlTK.ghiFileMaThuThu();
     if (quyenCuoi == QUYEN_ADMIN || quyenCuoi == QUYEN_THU_THU) {
         qlThongKe.tuDongCapNhatTatCaBaoCao(qlMuonTra, qlDocGia, dmsach);
     }
