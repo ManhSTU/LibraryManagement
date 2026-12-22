@@ -1,0 +1,122 @@
+================================================================================
+         TÀI LIỆU PHÂN QUYỀN CHỨC NĂNG HỆ THỐNG QUẢN LÝ THƯ VIỆN
+================================================================================
+
+I. DANH SÁCH TÀI KHOAN MẶC ĐỊNH & QUY TẮC QUẢN LÝ TÀI KHOẢN
+--------------------------------------------------------------------------------
+1. Tệp lưu trữ dữ liệu tài khoản & mã xác nhận:
+   - Tệp tài khoản: "DataMacDinh\accounts.txt" (tự động nạp khi khởi động và
+     sao lưu theo ngày vào thư mục "Backup\accounts_YYYY-MM-DD.txt" mỗi khi
+     đăng nhập bằng bất kỳ quyền nào hoặc sau khi đổi mật khẩu).
+   - Tệp mã xác nhận Thủ thư: "DataMacDinh\MaThuThu.txt" (lưu theo định dạng:
+     maAdminCap|trangThai(true:chưa dùng, false:đã dùng)|maThuThuLienKet).
+   - Khi đăng nhập bằng quyền Admin hoặc Thủ thư, hệ thống tự động sao lưu toàn
+     bộ 8 tệp dữ liệu trong "DataMacDinh\" vào thư mục "Backup\" (1 lần/ngày).
+
+2. Danh sách tài khoản khởi tạo sẵn trong "data\DataMacDinh\accounts.txt":
+   - Quyền ADMIN (Màu giao diện Console: Đỏ sáng):
+     + Username: ManhNghia | Password: doantinhoc2026 | Định danh: ADMIN
+   - Quyền THỦ THƯ (Màu giao diện Console: Xanh ngọc sáng):
+     + Username: NDManh    | Password: manhmeo        | Định danh: THUTHU1
+     + Username: LTNghia   | Password: Nghialazy      | Định danh: THUTHU2
+   - Quyền ĐỘC GIẢ (Màu giao diện Console: Xanh lá sáng - 20 tài khoản tương
+     ứng 20 độc giả mặc định, có thể đăng nhập bằng Username hoặc số CMND):
+     + docgia1  | dg123     (CMND: 001000000001)
+     + docgia2  | dg234     (CMND: 001000000002)
+     + docgia3  | dg345     (CMND: 001000000003)
+     + docgia4  | dg456     (CMND: 001000000004)
+     + docgia5  | huy2026   (CMND: 001000000005)
+     + docgia6  | lan998    (CMND: 001000000006)
+     + docgia7  | kiet741   (CMND: 001000000007)
+     + docgia8  | thao552   (CMND: 001000000008)
+     + docgia9  | minh809   (CMND: 001000000009)
+     + docgia10 | linh310   (CMND: 001000000010)
+     + docgia11 | thang611  (CMND: 001000000011)
+     + docgia12 | vy412     (CMND: 001000000012)
+     + docgia13 | hung913   (CMND: 001000000013)
+     + docgia14 | phuong214 (CMND: 001000000014)
+     + docgia15 | tung715   (CMND: 001000000015)
+     + docgia16 | ngan816   (CMND: 001000000016)
+     + docgia17 | chau517   (CMND: 001000000017)
+     + docgia18 | dang318   (CMND: 001000000018)
+     + docgia19 | truong119 (CMND: 001000000019)
+     + docgia20 | trang920  (CMND: 001000000020)
+
+3. Quy tắc Đăng ký & Đổi mật khẩu:
+   - Đăng ký Độc giả: Người dùng tự đăng ký tài khoản mới (nhập Username,
+     Password và số CMND/CCCD để liên kết dữ liệu cá nhân).
+   - Đăng ký Thủ thư: Bắt buộc nhập đúng mã xác nhận còn hiệu lực (trạng thái
+     "true") do Admin cấp trong tệp "MaThuThu.txt" (mặc định có 3 mã: "TTmot"
+     và "TT2" đã dùng cho THUTHU1/THUTHU2 nên trạng thái là "false"; mã "TTba"
+     chưa dùng nên trạng thái là "true"). Sau khi đăng ký thành công, mã đó tự
+     động chuyển sang "false" và gắn với định danh Thủ thư mới (THUTHU3...).
+   - Đổi mật khẩu: Nhập Username, Mật khẩu cũ và Mật khẩu mới; hệ thống tự động
+     sao lưu tệp "accounts.txt" theo ngày trước khi lưu mật khẩu mới.
+
+II. CHI TIẾT CHỨC NĂNG CỦA TỪNG LOẠI TÀI KHOAN
+--------------------------------------------------------------------------------
+1. QUYỀN ADMIN (Quản trị viên hệ thống - Toàn quyền)
+   - Quản lý Sách:
+     + Thêm sách mới, sửa thông tin sách theo mã ISBN.
+     + Xóa sách theo mã ISBN (Độc quyền Admin).
+     + Tìm sách theo mã ISBN, tìm theo tiền tố tên sách (Autocomplete), gợi ý
+       sách cùng thể loại (BFS/DFS).
+     + In danh mục sách sắp xếp tăng dần theo mã ISBN.
+     + Xuất / Nhập danh mục sách ra tệp văn bản (.txt).
+     + Xuất / Nhập tệp nhị phân (.bin) thủ công (Độc quyền Admin).
+   - Quản lý Độc giả:
+     + Thêm độc giả mới, sửa thông tin độc giả theo số CMND.
+     + Xóa độc giả theo số CMND (Độc quyền Admin, có kiểm tra ràng buộc nếu
+       độc giả đang giữ sách chưa trả).
+     + Tìm kiếm độc giả theo CMND, in danh sách độc giả, thống kê theo loại thẻ.
+     + Đo và so sánh hiệu năng tìm kiếm giữa Bảng băm và Tìm kiếm tuần tự
+       (Độc quyền Admin).
+     + Xuất / Nhập tệp nhị phân độc giả thủ công (Độc quyền Admin).
+   - Quản lý Mượn - Trả:
+     + Lập phiếu mượn sách (kiểm tra quá hạn, tối đa 5 cuốn, còn sách trong kho).
+     + Xử lý trả sách & tính tiền phạt quá hạn (5.000 VNĐ/ngày).
+     + Xem toàn bộ danh sách phiếu mượn, xem lịch sử giao dịch, thống kê tổng quan.
+     + Xuất / Nhập tệp nhị phân phiếu mượn thủ công (Độc quyền Admin).
+   - Thống kê - Báo cáo:
+     + Xem & lưu tệp thống kê lượt mượn theo Tháng, Thể loại, Độc giả.
+     + Xem & lưu tệp Top 10 sách mượn nhiều nhất, Top 10 độc giả mượn nhiều nhất.
+     + Xuất báo cáo tổng hợp ra tệp văn bản (.txt) và tệp Excel (.csv).
+   - Tài khoản & Mã xác nhận:
+     + Tạo mới và xem danh sách mã xác nhận cấp cho Thủ thư đăng ký trong tệp
+       "MaThuThu.txt" (Độc quyền Admin).
+     + Đăng ký tài khoản Thủ thư mới, đổi mật khẩu tài khoản, đăng xuất.
+
+2. QUYỀN THỦ THƯ (Nhân viên nghiệp vụ thư viện)
+   - Quản lý Sách:
+     + Thêm sách mới, sửa thông tin sách theo mã ISBN.
+     + Tra cứu theo mã ISBN, tìm theo tiền tố tên sách, gợi ý sách cùng thể loại.
+     + In danh mục sách, Xuất / Nhập danh mục sách ra tệp văn bản (.txt).
+     * Không được xóa sách khỏi hệ thống và không can thiệp tệp nhị phân gốc.
+   - Quản lý Độc giả:
+     + Đăng ký cấp thẻ độc giả mới, sửa thông tin độc giả theo CMND.
+     + Tìm độc giả theo CMND, in danh sách độc giả, thống kê theo loại thẻ.
+     * Không được xóa hồ sơ độc giả.
+   - Quản lý Mượn - Trả:
+     + Lập phiếu mượn sách cho độc giả, nhận trả sách & thu tiền phạt quá hạn.
+     + Xem danh sách phiếu mượn, xem lịch sử giao dịch, thống kê mượn - trả.
+   - Thống kê - Báo cáo:
+     + Xem các báo cáo thống kê và xuất báo cáo tổng hợp (.txt / .csv).
+   - Tài khoản:
+     + Đổi mật khẩu cá nhân, đăng xuất.
+
+3. QUYỀN ĐỘC GIẢ (Người sử dụng thư viện)
+   - Tra cứu Sách:
+     + Tìm sách theo mã ISBN, tìm sách theo tiền tố tên sách (Autocomplete).
+     + Xem danh mục sách hiện có của thư viện và nhận gợi ý sách cùng thể loại.
+   - Hồ sơ Độc giả cá nhân:
+     + Xem thông tin thẻ độc giả gắn với số CMND của bản thân.
+     + Tự cập nhật địa chỉ Email và Số điện thoại cá nhân.
+   - Mượn - Trả cá nhân:
+     + Chỉ xem được danh sách phiếu mượn và lịch sử giao dịch của chính mình
+       (không xem được dữ liệu của độc giả khác).
+   - Thống kê công khai:
+     + Xem lượt mượn theo tháng, lượt mượn theo thể loại và Top 10 sách nổi bật
+       (không xem được thông tin xếp hạng cá nhân của độc giả khác).
+   - Tài khoản:
+     + Tự đăng ký tài khoản độc giả mới, đổi mật khẩu, đăng xuất.
+================================================================================
